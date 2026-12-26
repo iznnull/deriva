@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0c1226">
 <title>Deriva · Costa Brava</title>
 <link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css">
@@ -15,6 +16,8 @@
 <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 1 1 4.5 2.4Q12 13 12 14m0 3v.1"/></symbol>
 <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12m8-12v12"/></symbol>
 <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3.3 3.3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v1"/></symbol>
+<symbol id="chip" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 10v3m6-3v3M9 2v3m6-3v3M9 19v3m6-3v3M1 9h3m-3 6h3M20 9h3m-3 6h3"/></symbol>
 <symbol id="drift" viewBox="0 0 36 34"><g transform="rotate(-13 18 11)" stroke-width="2.2"><path d="M5 19v-7l3-7q1-2 4-2h12q3 0 4 2l3 7v7Zm1-8h24m-22 4h4m12 0h4M8 19v2m20-2v2"/><path d="M8 25c-8 4 13 3 4 7m16-7c-8 4 9 3 1 7"/></g></symbol>
 </defs></svg>
 <main id="stage">
@@ -24,7 +27,8 @@
  <div class="hero">
   <h1>DERIVA<span>Costa Brava<svg viewBox="0 0 200 16" preserveAspectRatio="none"><path fill="currentColor" d="M0 13Q85 -5 200 5Q64 6 3 16Z"/></svg></span></h1>
   <div class="modes">
-   <button class="race primary" data-act="duel"><strong>1 contra 1</strong><em>vs IA</em><i class="flag"></i></button>
+   <button class="race primary" data-act="online"><strong>1 contra 1</strong><em>Online</em><i class="flag"></i></button>
+   <button class="race alt" data-act="duel"><svg><use href="#chip"/></svg><strong>vs IA</strong></button>
    <button class="race alt" data-act="free"><svg><use href="#drift"/></svg><strong>Libre</strong></button>
   </div>
  </div>
@@ -47,8 +51,24 @@
   <footer>
    <svg id="profile" aria-hidden="true"><path id="shape"></path></svg>
    <div class="details" aria-live="polite"><strong id="pick"></strong><span id="trackInfo"></span></div>
-   <button class="race primary" data-act="go"><strong>Salir a pista</strong><i class="flag"></i></button>
+   <button class="race primary" data-act="go"><strong id="driveText">Salir a pista</strong><i class="flag"></i></button>
   </footer>
+ </div>
+</section>
+<section id="lobby" hidden>
+ <div class="gridRoom">
+  <header><svg><use href="#people"/></svg> 1 contra 1 online</header>
+  <h2 id="raceTrack"></h2>
+  <div class="lineup">
+   <div><small>Tú</small><img id="localPic" alt=""><b id="localName"></b><span id="localState"></span></div>
+   <em>VS</em>
+   <div id="otherSide"><small>Rival</small><img id="otherPic" alt=""><b id="otherName"></b><span id="otherState"></span></div>
+  </div>
+  <p id="roomNote" aria-live="polite"></p>
+  <div id="inviteBtns"><button class="race primary" data-act="share"><strong>Compartir enlace</strong></button><button class="race alt" data-act="copyRoom"><strong id="linkLabel">Copiar enlace</strong></button></div>
+  <input id="roomURL" readonly hidden aria-label="Enlace de la sala">
+  <button class="race primary" id="readyBtn" data-act="ready" hidden><strong>Estoy listo</strong></button>
+  <button class="text" data-act="menu">Salir de la sala</button>
  </div>
 </section>
 <section id="hud" hidden>
@@ -64,9 +84,13 @@
  <button id="pauseBtn" class="icon" data-act="pause" aria-label="Pausa"><svg><use href="#pause"/></svg></button>
  <div id="steer" aria-label="Joystick de dirección"><div class="base"><div id="stick"></div></div></div>
  <div id="brake" role="button" aria-label="Freno de mano"><div class="pedal"><svg><use href="#drift"/></svg>Freno de mano</div></div>
+ <div id="netNotice" hidden></div>
  <div id="flash"></div>
 </section>
 <section id="overlay" hidden>
+ <div id="problem" class="panel" hidden><h2>Sala online</h2><p id="reason"></p>
+  <button class="race primary" data-act="menu"><strong>Volver al menú</strong></button>
+ </div>
  <div id="paused" class="panel" hidden>
   <h2>Pausa</h2><p id="stats"></p>
   <button class="race primary" data-act="continue"><strong>Continuar</strong></button>
@@ -76,13 +100,13 @@
  <div id="result" class="panel" hidden>
   <p id="resultTitle"></p><h2 id="finalScore"></h2>
   <p id="bestTime"></p><p id="bestRun"></p>
-  <button class="race primary" data-act="restart"><strong>Otra partida</strong></button>
-  <div class="pair"><button data-act="garage">Garaje</button><button data-act="menu">Menú</button></div>
+  <button class="race primary" id="repeat" data-act="restart"><strong>Otra partida</strong></button>
+  <div class="pair"><button id="switchCar" data-act="garage">Garaje</button><button data-act="menu">Menú</button></div>
  </div>
  <div id="guide" class="panel" hidden>
   <h2>Cómo jugar</h2>
-  <p>Elige modo, coche y circuito. El coche acelera solo. Desliza el joystick a izquierda o derecha para girar.</p>
-  <p>Entra en la curva y toca el freno de mano. Suéltalo y gira al lado contrario para enderezar el coche.</p>
+  <p>Online · Crea una sala y comparte su enlace. Tu rival elige coche y se une. Pulsad «Estoy listo» para salir.</p>
+  <p>El coche acelera solo. Gira con el joystick y toca el freno de mano en curva. Suéltalo y contravolantea para enderezar.</p>
   <p id="duelTip">1 contra 1 · Gana quien termine antes la vuelta. Un derrape limpio activa el turbo. Si chocas, lo pierdes.</p>
   <p id="scoreTip">Libre · Enlaza derrapes para multiplicar hasta ×5. Deja que se vacíe la barra para guardar los puntos. Si chocas antes, pierdes el combo.</p>
   <small>Teclado · A / D o flechas para girar · Espacio para derrapar · P para pausar</small>

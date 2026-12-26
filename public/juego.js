@@ -1,3 +1,4 @@
+import {multijugador} from './sala.js';
 import {Duelo} from './duelo.js';
 import {selector} from './garaje.js';
 import {garage,circuits} from './catalogo.js';
@@ -19,7 +20,9 @@ try{
  if(!Number.isInteger(prefs.track)||!circuits[prefs.track])prefs.track=0
 }catch{}
 const picker=selector(prefs,save,timeText);
-let raceMode='duel';
+let raceMode='duel',exitUntil=0;
+const online=()=>raceMode==='online'||raceMode==='guest';
+const multi=multijugador({prefs,change,selectMode:mode=>raceMode=mode,prepare,run:c=>launch(c,true),initSound:()=>sound.init(),timeText});
 function save(){try{localStorage.setItem('deriva-costa:1',JSON.stringify(prefs))}catch{}}
 let state='home',lastPage='home',view,car=new Car(),W,H,portrait,scale,axis=0,pulling=false,pulse=0,pad=null,hand=null,origin=0,newsTime=0,clock=0,rest=0,drawClock=0;
 let gear=0,rotations=0,bright=false;
@@ -111,11 +114,13 @@ function change(page){
  $('home').hidden=behind!=='home';
  $('garage').hidden=behind!=='garage';
  if(page==='garage')picker.show(raceMode);
- $('overlay').hidden=['home','garage','run'].includes(page);
+ $('lobby').hidden=page!=='lobby';
+ $('overlay').hidden=['home','garage','run','lobby'].includes(page);
  $('hud').hidden=page!=='run';
- $('actions').hidden=!['home','paused','result','garage'].includes(page);
+ $('actions').hidden=!['home','paused','result','garage','lobby'].includes(page)||(online()&&page==='result');
+ document.querySelector('[data-act=settings]').hidden=page==='lobby';
  $('close').hidden=!['settings','guide','expand'].includes(page);
- for(const id of ['paused','result','settings','guide','expand','loading'])$(id).hidden=page!==id;
+ for(const id of ['paused','result','problem','settings','guide','expand','loading'])$(id).hidden=page!==id;
  if(page==='paused')$('stats').textContent=car.rival?'1 CONTRA 1  ·  '+timeText(car.elapsed)+'  ·  '+distance(car):pts(car.points)+' PTS  ·  Mejor derrape '+pts(car.best)+' PTS';
  if(page==='home')refresh();
  if(page==='run'){sound.init();clock=drawClock=performance.now();rest=0;wake()}
@@ -128,6 +133,27 @@ function build(){
  view=display(road);
  view.resize(W,H)
 }
+function prepare(mine,theirs,slot){
+ selectTrack(prefs.track);picker.setMap();build();
+ const grid=new Car(mine);grid.rival=new Car(theirs);
+ grid.grid=slot?-1:1;grid.offset=-2.15*grid.grid;grid.rival.offset=-grid.offset;
+ view.clear();view.draw(grid,0)
+}
+function launch(c,network){
+ car=c;exitUntil=0;
+ $('pauseBtn').querySelector('use').setAttribute('href',network?'#cross':'#pause');
+ $('pauseBtn').setAttribute('aria-label',network?'Salir de la carrera':'Pausa');
+ $('tag').textContent=network?'RIVAL':'IA';
+ $('netNotice').hidden=true;
+ $('hud').classList.toggle('duel',!!car.rival);
+ $('raceInfo').hidden=!car.rival;
+ $('scoreBox').hidden=!!car.rival;
+ $('botDot').style.display=car.rival?'':'none';
+ $('tag').hidden=true;
+ view.clear();gear=0;newsTime=0;
+ $('news').textContent='';$('flash').style.opacity=0;
+ view.draw(car,0);status();change('run')
+}
 function start(){
  sound.init();
  change('loading');
@@ -137,24 +163,25 @@ function start(){
   picker.setMap();
   car=raceMode==='duel'?new Duelo(prefs.vehicle):new Car(prefs.vehicle);
   build();
-  $('hud').classList.toggle('duel',!!car.rival);
-  $('raceInfo').hidden=!car.rival;
-  $('scoreBox').hidden=!!car.rival;
-  $('botDot').style.display=car.rival?'':'none';
-  $('tag').hidden=true;
-  view.clear();gear=0;newsTime=0;
-  $('news').textContent='';$('flash').style.opacity=0;
-  view.draw(car,0);status();change('run')
+  launch(car,false)
  }))
 }
 function act(a){
  switch(a){
-  case 'duel':case 'free':raceMode=a;change('garage');break;
+  case 'duel':case 'free':case 'online':raceMode=a;change('garage');break;
   case 'garage':change('garage');break;
-  case 'go':case 'restart':start();break;
-  case 'pause':if(state==='run')change('paused');break;
+  case 'go':if(online())multi.open(raceMode==='online');else start();break;
+  case 'share':case 'copyRoom':multi.share(a==='share');break;
+  case 'ready':multi.ready();break;
+  case 'restart':if(online())multi.rematch();else start();break;
+  case 'pause':
+   if(state!=='run')break;
+   if(!online())change('paused');
+   else if(performance.now()<exitUntil)act('menu');
+   else exitUntil=performance.now()+2400;
+   break;
   case 'continue':change('run');break;
-  case 'menu':change('home');break;
+  case 'menu':multi.reset();raceMode='duel';change('home');break;
   case 'settings':case 'guide':lastPage=state;change(a);break;
   case 'back':change(lastPage);break;
   case 'sound':prefs.sound=!prefs.sound;refresh();if(prefs.sound)sound.init();save();break;
@@ -178,6 +205,11 @@ function fullChange(){
  layout()
 }
 function offerBrowser(){
+ if(online()&&(state==='run'||state==='lobby')){
+  if(state==='run')message('Amplía desde el navegador');
+  else write('roomNote','Esta vista no permite ampliar. Puedes seguir jugando aquí.');
+  return
+ }
  if(state==='run')change('paused');
  lastPage=state;
  $('gameURL').hidden=true;write('copy','Copiar enlace');change('expand')
@@ -205,7 +237,7 @@ async function toggleFull(){
 }
 for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,fullChange);
 document.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
-function stop(){if(state==='run')change('paused');else release()}
+function stop(){if(state==='run'&&!online())change('paused');else release()}
 window.addEventListener('blur',release);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 window.addEventListener('pagehide',stop);
@@ -217,7 +249,7 @@ window.addEventListener('keydown',e=>{
  const k=e.code;
  if(k==='Escape'||k==='KeyP'){
   if(e.repeat)return;
-  if(state==='garage'&&k==='Escape')act('menu');else if(state==='run')act('pause');else if(state==='paused')act('continue');else if(['settings','guide','expand'].includes(state))act('back');
+  if(['garage','lobby','problem'].includes(state)&&k==='Escape')act('menu');else if(state==='run')act('pause');else if(state==='paused')act('continue');else if(['settings','guide','expand'].includes(state))act('back');
   return
  }
  if(state!=='run'||!['KeyA','KeyD','ArrowLeft','ArrowRight','Space'].includes(k))return;
@@ -280,7 +312,7 @@ function status(){
  if(c.rival){
   const ai=c.rival;
   write('lights',c.count>0?String(Math.ceil(c.count/.75)):'¡YA!');
-  write('order',c.count>0?'1 CONTRA 1':c.s>=ai.s?'1.º / 2':'2.º / 2');
+  write('order',c.count>0?(online()?'ONLINE':'1 CONTRA 1'):c.s>=ai.s?'1.º / 2':'2.º / 2');
   write('lead',c.count>0?'':distance(c));
   $('order').style.color=c.s>=ai.s?'var(--gold)':'#61efff';
   $('botDot').setAttribute('cx',ai.frame.x);$('botDot').setAttribute('cy',ai.frame.z);
@@ -300,11 +332,15 @@ const dt=1/120;
 // Dividir cada paso a la llegada de las pulsaciones conserva los toques entre fotogramas.
 function advance(now){
  const time=Math.max(0,now-clock)*.001;clock=now;
- if(time>.85){rest=0;return}
- rest+=Math.min(.13,time);
  const input=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
  if(input||pad===null)paintStick(input);
  const steer=input||axis;
+ if(online()){
+  pulse-=multi.room.sample(now,steer,pulling||pulse>0);
+  return
+ }
+ if(time>.85){rest=0;return}
+ rest+=Math.min(.13,time);
  while(rest>=dt&&!car.finished){
   car.step(dt,steer,pulling||pulse>0,prefs.assist/100);
   pulse-=dt;rest-=dt
@@ -315,6 +351,12 @@ function frame(){
  if(state!=='run')return;
  const now=performance.now(),time=Math.max(0,(now-drawClock)*.001);drawClock=now;
  advance(now);
+ if(online()){
+  const notice=multi.room.draw(now);
+  if(state!=='run')return;
+  const text=now<exitUntil?'Pulsa otra vez para salir':notice;
+  $('netNotice').hidden=!text;write('netNotice',text)
+ }
  view.tune(time);
  const label=view.draw(car,Math.min(time,.13));
  $('tag').hidden=!label;
@@ -322,3 +364,9 @@ function frame(){
  process();status();sound.tick(car,rotations);
 }
 refresh();layout();change('home');requestAnimationFrame(frame);
+
+multi.invite();
+window.addEventListener('hashchange',()=>{
+ if(location.hash.startsWith('#sala='))multi.invite();
+ else if(online())act('menu')
+});

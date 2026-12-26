@@ -103,7 +103,7 @@ export function display(canvas){
   const reach=6.38+(c.rival?.86:0)+.53*vel+.34*Math.abs(c.slip);
   const shake=c.kick;
   const start=c.rival?clamp(1-c.elapsed/1.65,0,1):0;
-  position.set(...side(p,c.offset+start*start*(3-2*start)*2.15));
+  position.set(...side(p,c.offset+start*start*(3-2*start)*2.15*(c.grid||1)));
   const ax=Math.cos(orientation),az=Math.sin(orientation);
   const back=at(c.s-reach);
   const rattle=(Math.random()-.5)*shake*.25;
@@ -113,7 +113,8 @@ export function display(canvas){
   camera.fov=52+vel*6+Math.abs(c.slip)*2+Math.max(0,1.56-camera.aspect)*12;
   camera.updateProjectionMatrix();
   const ai=c.rival;
-  if(ai&&!rival){rival=coupe(true,c.id);scene.add(rival.car);skids??=trails(scene)}
+  if(ai&&rival&&rival.id!==ai.id){scene.remove(rival.car);dispose(rival.car);rival=null}
+  if(ai&&!rival){rival=coupe(true,ai.id);rival.id=ai.id;scene.add(rival.car);skids??=trails(scene)}
   if(rival){
    rival.car.visible=!!ai&&ai.s>c.s-2.6&&ai.s<c.s+160;
    if(ai){rival.update(ai,dt);skids.update(ai,dt)}
