@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0c1226">
 <title>Deriva · Costa Brava</title>
-<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=10">
+<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=11">
 </head><body>
 <svg width="0" height="0" style="position:fixed" aria-hidden="true"><defs>
 <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
@@ -49,6 +49,7 @@
    <div id="tracks" class="choices" role="group" aria-labelledby="trackLabel"></div>
   </div>
   <footer>
+   <button id="boardBtn" data-act="board" hidden><svg><use href="#cup"/></svg>Top 10</button>
    <svg id="profile" aria-hidden="true"><path id="shape"></path></svg>
    <div class="details" aria-live="polite"><strong id="pick"></strong><span id="trackInfo"></span></div>
    <button class="race primary" data-act="go"><strong id="driveText">Salir a pista</strong><i class="flag"></i></button>
@@ -88,6 +89,31 @@
  <span id="netType" hidden></span><div id="netNotice" hidden></div>
  <div id="flash"></div>
 </section>
+<section id="honor" hidden aria-label="Clasificación del modo libre">
+ <div class="arcade">
+  <div class="ticket">
+   <div id="venue"></div>
+   <h2 id="arcTitle"></h2>
+   <div id="total"></div>
+   <div id="personal"></div>
+   <div class="signArea">
+    <p id="rankNote" role="status"></p>
+    <div id="entry" hidden>
+     <div id="reels" role="group" aria-label="Tus tres iniciales públicas"></div>
+     <button class="race primary" id="register"><strong>Inscribirme</strong></button>
+    </div>
+    <img id="arcCar" alt="">
+    <button id="reloadBoard" class="text" hidden>Reintentar</button>
+   </div>
+   <div class="pair"><button data-act="restart" id="againArc"></button><button data-act="garage">Garaje</button><button data-act="menu">Menú</button></div>
+  </div>
+  <div class="leaderboard">
+   <header><svg><use href="#cup"/></svg><h2>Top 10</h2><span id="rankTrack"></span></header>
+   <div class="place keys"><span>N.º</span><span>Piloto</span><span>Coche</span><span>Puntos</span></div>
+   <ol id="ten"></ol>
+  </div>
+ </div>
+</section>
 <section id="overlay" hidden>
  <div id="problem" class="panel" hidden><h2>Sala online</h2><p id="reason"></p>
   <button class="race primary" data-act="menu"><strong>Volver al menú</strong></button>
@@ -109,7 +135,7 @@
   <p>Online · Crea una sala y comparte su enlace. Tu rival elige coche y se une. Pulsad «Estoy listo» para salir.</p>
   <p>El coche acelera solo. Gira con el joystick y toca el freno de mano en curva. Suéltalo y contravolantea para enderezar.</p>
   <p id="duelTip">1 contra 1 · Mantente detrás para cargar el rebufo y sal por un lado para adelantar. Un derrape limpio activa el turbo.</p>
-  <p id="scoreTip">Libre · Enlaza derrapes para multiplicar hasta ×5. Deja que se vacíe la barra para guardar los puntos. Si chocas antes, pierdes el combo.</p>
+  <p id="scoreTip">Libre · Una vuelta lanzada. Encadena derrapes hasta ×5. Al vaciarse la barra o cruzar la meta sumas el combo. Si chocas, lo pierdes. Firma el top 10 con tus iniciales.</p>
   <small>Teclado · A / D o flechas para girar · Espacio para derrapar · P para pausar</small>
   <button class="race primary" data-act="back"><strong>Entendido</strong></button>
  </div>
@@ -136,5 +162,5 @@
  <button class="icon" data-act="settings" aria-label="Ajustes"><svg><use href="#config"/></svg></button>
  <button class="icon" data-act="full" id="fullBtn" aria-label="Pantalla completa"><svg><use href="#full"/></svg><span id="fullText">Pantalla completa</span></button>
 </nav>
-</main><script type="module" src="juego.js?v=10"></script>
+</main><script type="module" src="juego.js?v=11"></script>
 </body></html>

@@ -33,10 +33,10 @@ export function sonido(){
   live=active;if(!ctx)return;
   set(master.gain,enabled&&live?.42:0,.024)
  }
- function tone(hz,len,amount,end=hz,delay=0){
+ function tone(hz,len,amount,end=hz,delay=0,menu=false){
   if(!enabled||!ctx)return;
   const o=ctx.createOscillator(),v=ctx.createGain(),t=ctx.currentTime+delay;
-  o.type='sine';o.connect(v);v.connect(master);
+  o.type='sine';o.connect(v);v.connect(menu?ctx.destination:master);
   o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(amount,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+len);
   o.start(t);o.stop(t+len)
@@ -54,6 +54,11 @@ export function sonido(){
   tone(wall?624:386,.13,.09+.13*force,67)
  }
  function event(e,value){
+  if(e==='letter')tone(720+value*95,.075,.045,950,0,true);
+  if(e==='top'||e==='signed'){
+   const notes=e==='top'?[523,659,784,1047]:[784,988,1175,1568];
+   notes.forEach((f,i)=>tone(f,i===3?.46:.15,.07,f,.09*i,true))
+  }
   if(e==='count')tone(520,.18,.26);
   if(e==='go')tone(1040,.4,.32);
   if(e==='boost')tone(164,.38,.14,522);

@@ -39,12 +39,14 @@ export function selector(prefs,save,timeText){
    Array.from($(row).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(index===i)))
   }
   const duel=mode==='duel',guest=mode==='guest',online=mode==='online';
+  $('boardBtn').hidden=mode!=='free';
+  $('profile').style.display=mode==='free'?'none':'';
   $('modeName').textContent=duel?'1 contra 1 · IA':guest||online?'1 contra 1 · Online':'Libre';
   for(const el of $('tracks').children)el.disabled=guest;
   $('trackLabel').textContent=guest?'Circuito elegido por tu rival':'Circuito';
   $('driveText').textContent=guest?'Unirme':online?'Crear sala':'Salir a pista';
   $('pick').textContent=garage[vehicle].name+' · '+garage[vehicle].style+' · '+circuits[track].name;
-  $('trackInfo').textContent=online?'Invita a un amigo por enlace':guest?'Elige tu coche y únete':duel?(laps[track]?'Récord del circuito · '+timeText(laps[track]):'1 vuelta contra la IA'):'Vueltas ilimitadas';
+  $('trackInfo').textContent=online?'Invita a un amigo por enlace':guest?'Elige tu coche y únete':duel?(laps[track]?'Récord del circuito · '+timeText(laps[track]):'1 vuelta contra la IA'):'1 vuelta lanzada · Suma el máximo de puntos';
   $('profile').setAttribute('viewBox',shapes[track].box);
   $('shape').setAttribute('d',shapes[track].d)
  }
