@@ -16,7 +16,7 @@ function wheel(sign){
  b.pipe([d*.17,0,0],[d*.176,0,0],.038,.038,8,ink);
  return b.mesh(matte)
 }
-export function coupe(){
+export function coupe(rival=false){
  const car=new T.Group(),chassis=new T.Group(),wheels=[];
  car.add(chassis);
  const paint=new Batch(),trim=new Batch(),light=new Batch(),shine=new Batch();
@@ -107,9 +107,22 @@ export function coupe(){
  light.box(0,.68,2.256,.108,.028,.024,0xd7d8f7);
  const license=surface(256,80,g=>{
   g.fillStyle='#101624';g.fillRect(0,0,256,80);g.strokeStyle='#ffcb31';g.lineWidth=5;g.strokeRect(4,4,248,72);
-  g.fillStyle='#fff4c9';g.font='900 italic 53px sans-serif';g.textAlign='center';g.fillText('DERIVA',128,60)
+  g.fillStyle='#fff4c9';g.font='900 italic 53px sans-serif';g.textAlign='center';g.fillText(rival?'RIVAL':'DERIVA',128,60)
  });
  const plate=plane(license,.665,.198);plate.position.set(0,.45,2.25);chassis.add(plate);
+ if(rival){
+  // La carrocería usa los mismos relieves en una librea azul eléctrico.
+  for(let i=0;i<paint.rgb.length;i+=3){
+   const lum=paint.rgb[i]*.32+paint.rgb[i+1]*.68;
+   paint.rgb[i]=.008*lum;paint.rgb[i+1]=.61*lum;paint.rgb[i+2]=Math.min(1,lum*1.72)
+  }
+  gloss.specular.setHex(0x244662);
+  for(let side of [-1,1]){
+   const x=side*.128;
+   light.quad([x-.087,1.328,-.16],[x+.087,1.328,-.16],[x+.087,1.35,.67],[x-.087,1.35,.67],0xf1ffff);
+   light.box(x,1.199,1.914,.173,.01,.28,0x24d3ff)
+  }
+ }
  const glow=shine.mesh(plain.clone());chassis.add(trim.mesh(matte),paint.mesh(gloss),light.mesh(plain),glow);
  const spot=fadeSpot(true);
  const flares=[-1,1].map(d=>{
@@ -118,7 +131,23 @@ export function coupe(){
  });
  const shadow=plane(fadeSpot(),3.18,6.1);shadow.position.set(.03,.033,.08);shadow.rotation.x=-PI/2;shadow.material.color.setHex(0x08091d);shadow.material.opacity=.93;car.add(shadow);
  const base=plane(fadeSpot(),2.6,4.2);base.position.set(0,.042,1.15);base.rotation.x=-PI/2;base.material.color.setHex(0x160d22);base.material.opacity=.8;car.add(base);
+ const flames=[];
+ if(!rival){
+  const jet=surface(32,64,g=>{
+   const grad=g.createLinearGradient(0,0,0,64);
+   grad.addColorStop(0,'#ffffff');grad.addColorStop(.45,'#75eaff');grad.addColorStop(1,'#197aff00');
+   g.fillStyle=grad;g.beginPath();g.moveTo(1,0);g.lineTo(31,0);g.lineTo(16,64);g.fill()
+  });
+  for(const x of [-.78,-.59]){
+   const flame=plane(jet,.195,.83);flame.rotation.x=-1.52;
+   flame.position.set(x,.196,2.75);chassis.add(flame);flames.push(flame)
+  }
+ }
  function update(c,dt){
+  for(const flame of flames){
+   flame.visible=c.boost>0&&!c.braking;
+   flame.scale.y=.8+.36*Math.sin(91*c.elapsed);flame.position.z=2.35+flame.scale.y*.414
+  }
   const p=c.frame,r=c.dir+c.slip;
   car.position.set(...side(p,c.offset,.018));
   car.rotation.set(0,-p.a-r-PI/2,0,'YXZ');

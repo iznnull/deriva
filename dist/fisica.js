@@ -54,7 +54,7 @@ export class Car{
   if(this.combo>=1){const v=Math.round(this.combo);this.points+=v;this.best=Math.max(this.best,v);this.event('bank',v)}
   this.combo=0;this.comboTime=0;this.mult=1;this.saved=0
  }
- step(dt,axis,brake,assist=.6){
+ step(dt,axis,brake,assist=.6,pace=0,throttle=1){
   if(this.finished)return;
   this.elapsed+=dt;
   const p=this.frame,look=at(this.s+this.v*.52+5);
@@ -77,17 +77,17 @@ export class Car{
   const wantedSlip=clamp(oversteer+.066*x*(this.v/26),-.86,.86);
   this.slip=approach(this.slip,wantedSlip,opposite?11:initiate?10:6.4,dt);
   // Giro de la trayectoria, con límite de aceleración lateral y pequeña ayuda de rumbo.
-  const radiusLock=clamp(1.34-.022*this.v,.70,1.05)*Math.min(1,this.v/8);
-  const correction=clamp(-this.dir*1.65-this.offset*.032,-.6,.6);
-  const assistRate=(p.k*.28+look.k*.24)*this.v+correction;
+  const radiusLock=clamp(1.27-.008*this.v,.96,1.15)*Math.min(1,this.v/8);
+  const correction=clamp(-this.dir*1.98-this.offset*.042,-.6,.6);
+  const assistRate=(p.k*.34+look.k*.26)*this.v+correction;
   const steerRate=steering*radiusLock*(1-.18*sideways)+this.slip*.60;
   const requested=steerRate+assist*assistRate*(1-.6*amount)*(1-.3*sideways);
   this.turn=approach(this.turn,requested,opposite?15:10.8,dt);
   const speedBefore=this.v;
   const corner=Math.max(Math.abs(at(this.s+23).k),Math.abs(look.k),Math.abs(p.k));
-  const target=32-8.6*clamp((corner-.004)*43,0,1)*assist-amount*2.7;
-  const accel=clamp((target-this.v)*.84,-5.7,8.5);
-  this.v=clamp(this.v+dt*(pulled?clamp((14-this.v)*2.1,-15,2.4):accel-sideways*2.6),0,34);
+  const target=43+pace-14.4*clamp((corner-.004)*43,0,1)*assist-amount*2.7;
+  const accel=clamp((target-this.v)*1.1,-9,12.5*throttle);
+  this.v=clamp(this.v+dt*(pulled?clamp((17-this.v)*2.1,-19,2.4):accel-sideways*2.6),0,43);
   this.roll=approach(this.roll,clamp(-this.turn*this.v*.0028,-.076,.076),7,dt);
   const ds=(speedBefore+this.v)*.5*dt*Math.cos(this.dir)/(p.scale*(1-p.k*this.offset));
   this.s+=ds;this.frame=at(this.s);

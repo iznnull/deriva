@@ -1,10 +1,11 @@
-import {Car,route,clamp} from './fisica.js';
+import {Duelo} from './duelo.js';
+import {Car,route,clamp,L} from './fisica.js';
 import {display} from './vista.js';
 import {sonido} from './audio.js';
 const $=id=>document.getElementById(id),stage=$('stage'),road=$('road'),sound=sonido();
 const fmt=new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0});
 const pts=n=>fmt.format(n);
-const defaults={sense:80,assist:60},prefs={...defaults,sound:true,record:0,timed:0};
+const defaults={sense:80,assist:60},prefs={...defaults,sound:true,record:0,timed:0,wins:0,losses:0,lapTime:0};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('deriva-costa:1')||'{}'))}catch{}
 function save(){try{localStorage.setItem('deriva-costa:1',JSON.stringify(prefs))}catch{}}
 let state='home',lastPage='home',view,car=new Car(),W,H,portrait,scale,axis=0,pulling=false,pulse=0,pad=null,hand=null,origin=0,newsTime=0,clock=0,rest=0,drawClock=0;
@@ -93,13 +94,13 @@ async function wake(){
 }
 function change(page){
  release();state=page;
- $('home').hidden=!(page==='home'||(['settings','guide','loading'].includes(page)&&lastPage==='home'));
+ $('home').hidden=!(page==='home'||(['settings','guide','loading','expand'].includes(page)&&lastPage==='home'));
  $('overlay').hidden=page==='home'||page==='run';
  $('hud').hidden=page!=='run';
  $('actions').hidden=!['home','paused','result'].includes(page);
- $('close').hidden=page!=='settings'&&page!=='guide';
- for(const id of ['paused','result','settings','guide','loading'])$(id).hidden=page!==id;
- if(page==='paused')$('stats').textContent=pts(car.points)+' PTS  ·  Mejor derrape '+pts(car.best)+' PTS';
+ $('close').hidden=!['settings','guide','expand'].includes(page);
+ for(const id of ['paused','result','settings','guide','expand','loading'])$(id).hidden=page!==id;
+ if(page==='paused')$('stats').textContent=car.rival?'1 CONTRA 1  ·  '+timeText(car.elapsed)+'  ·  '+distance(car):pts(car.points)+' PTS  ·  Mejor derrape '+pts(car.best)+' PTS';
  if(page==='home')refresh();
  if(page==='run'){sound.init();clock=drawClock=performance.now();rest=0;wake()}
  sound.play(page==='run');
@@ -112,20 +113,26 @@ function build(){
  view.resize(W,H);
  view.draw(car,0)
 }
-function start(timed){
+function start(mode){
  sound.init();
  change('loading');
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(state!=='loading')return;
-  build();car=new Car(timed);view.clear();gear=0;newsTime=0;
+  build();car=mode==='duel'?new Duelo():new Car(mode==='timed');
+  $('hud').classList.toggle('duel',!!car.rival);
+  $('raceInfo').hidden=!car.rival;
+  $('scoreBox').hidden=!!car.rival;
+  $('botDot').style.display=car.rival?'':'none';
+  $('tag').hidden=true;
+  view.clear();gear=0;newsTime=0;
   $('news').textContent='';$('flash').style.opacity=0;
   view.draw(car,0);status();change('run')
  }))
 }
 function act(a){
  switch(a){
-  case 'free':case 'timed':start(a==='timed');break;
-  case 'restart':start(car.challenge);break;
+  case 'duel':case 'free':case 'timed':start(a);break;
+  case 'restart':start(car.rival?'duel':car.challenge?'timed':'free');break;
   case 'pause':if(state==='run')change('paused');break;
   case 'continue':change('run');break;
   case 'menu':change('home');break;
@@ -133,18 +140,51 @@ function act(a){
   case 'back':change(lastPage);break;
   case 'sound':prefs.sound=!prefs.sound;refresh();if(prefs.sound)sound.init();save();break;
   case 'defaults':Object.assign(prefs,defaults);refresh();save();break;
-  case 'full':toggleFull();break
+  case 'full':toggleFull();break;
+  case 'copy':copyLink();break
+ }
+}
+function fullscreenElement(){
+ return document.fullscreenElement||document.webkitFullscreenElement
+}
+function fullChange(){
+ const active=!!fullscreenElement();
+ const name=active?'Salir de pantalla completa':'Pantalla completa';
+ for(const id of ['fullBtn','raceFull']){
+  $(id).setAttribute('aria-label',name);
+  $(id).querySelector('use').setAttribute('href',active?'#reduce':'#full')
+ }
+ write('fullText',active?'Reducir pantalla':name);
+ if(!active){try{screen.orientation?.unlock?.()}catch{}}
+ layout()
+}
+function offerBrowser(){
+ if(state==='run')change('paused');
+ lastPage=state;
+ $('gameURL').hidden=true;write('copy','Copiar enlace');change('expand')
+}
+async function copyLink(){
+ const url=$('openGame').href;
+ try{await navigator.clipboard.writeText(url);write('copy','¡Copiado!')}
+ catch{
+  const field=$('gameURL');field.value=url;field.hidden=false;field.focus();field.select()
  }
 }
 async function toggleFull(){
+ const root=document.documentElement;
+ if(fullscreenElement()){
+  const exit=document.exitFullscreen||document.webkitExitFullscreen;
+  try{await exit.call(document)}catch{}
+  return
+ }
+ const request=root.requestFullscreen||root.webkitRequestFullscreen;
+ if(!request)return offerBrowser();
  try{
-  if(document.fullscreenElement){screen.orientation?.unlock?.();await document.exitFullscreen();return}
-  await document.documentElement.requestFullscreen();
-  try{await screen.orientation.lock('landscape')}catch{}
- }catch{$('fullBtn').hidden=true}
+  await request.call(root,{navigationUI:'hide'});
+  try{await screen.orientation?.lock?.('landscape')}catch{}
+ }catch{if(!fullscreenElement())offerBrowser()}
 }
-$('fullBtn').hidden=!document.fullscreenEnabled;
-document.addEventListener('fullscreenchange',()=>{$('fullBtn').setAttribute('aria-label',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa');layout()});
+for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,fullChange);
 document.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
 function stop(){if(state==='run')change('paused');else release()}
 window.addEventListener('blur',release);
@@ -158,7 +198,7 @@ window.addEventListener('keydown',e=>{
  const k=e.code;
  if(k==='Escape'||k==='KeyP'){
   if(e.repeat)return;
-  if(state==='run')act('pause');else if(state==='paused')act('continue');else if(['settings','guide'].includes(state))act('back');
+  if(state==='run')act('pause');else if(state==='paused')act('continue');else if(['settings','guide','expand'].includes(state))act('back');
   return
  }
  if(state!=='run'||!['KeyA','KeyD','ArrowLeft','ArrowRight','Space'].includes(k))return;
@@ -171,15 +211,40 @@ $('path').setAttribute('d','M'+path+'Z');
 function message(text,color='var(--ivory)'){
  $('news').textContent=text;$('news').style.color=color;newsTime=car.elapsed+1.15
 }
+function timeText(seconds){
+ const t=Math.round(seconds*100);
+ return Math.floor(t/6000)+':'+String(Math.floor(t/100)%60).padStart(2,'0')+','+String(t%100).padStart(2,'0')
+}
+function distance(c){
+ const lead=c.s-c.rival.s;
+ return Math.abs(lead)<.5?'EN PARALELO':Math.round(Math.abs(lead))+' m '+(lead>0?'DE VENTAJA':'POR DETRÁS')
+}
+function podium(){
+ const won=car.winner==='player',draw=car.winner==='draw';
+ if(won)prefs.wins++;else if(!draw)prefs.losses++;
+ const complete=car.s>=L&&car.winner!=='ai';
+ const best=complete&&(!prefs.lapTime||car.elapsed<prefs.lapTime);
+ if(best)prefs.lapTime=car.elapsed;
+ save();
+ write('resultTitle','1 CONTRA 1  ·  '+timeText(car.elapsed));
+ write('finalScore',won?'¡Victoria!':draw?'¡Empate!':'Gana la IA');
+ const gap=Math.abs(car.s-car.rival.s);
+ const margin=gap<1?'Menos de 1 m de diferencia':Math.round(gap)+' m de diferencia';
+ write('bestTime',draw?'Los dos a la vez':margin+(best?'  ·  ¡Tu mejor vuelta!':''));
+ write('bestRun','Tú '+prefs.wins+'  –  '+prefs.losses+' IA'+(prefs.lapTime?'   ·   Récord '+timeText(prefs.lapTime):''));
+ change('result')
+}
 function process(){
  for(const {name,value} of car.events){
   sound.event(name);
+  if(name==='goal'){podium();continue}
+  if(name==='boost')message('¡TURBO!','#55efff');
   if(name==='bank'){
-   if(value>prefs.record){prefs.record=value;save();message('¡RÉCORD!  +'+pts(value),'#ffdf39')}
-   else message('+'+pts(value)+' PTS')
+   if(value>prefs.record){prefs.record=value;save();if(!car.rival)message('¡RÉCORD!  +'+pts(value),'#ffdf39')}
+   else if(!car.rival)message('+'+pts(value)+' PTS')
   }
   if(name==='hit')message('¡ROCE!','#ffce94');
-  if(name==='lap')message('VUELTA '+(value+1));
+  if(name==='lap'&&!car.rival)message('VUELTA '+(value+1));
   if(name==='finish'){
    const beat=car.points>prefs.timed;
    if(beat){prefs.timed=car.points;save()}
@@ -196,12 +261,21 @@ function write(id,text){const el=$(id);if(el.textContent!==text)el.textContent=t
 function status(){
  let c=car,remaining=Math.max(0,Math.ceil(90-c.elapsed));
  write('speed',String(Math.round(c.v*3.6)));
- const up=[10,18,26,34],low=[0,7,15,23];
- if(gear<3&&c.v>=up[gear])gear++;
+ const up=[11,20,28,36,43],low=[0,8,17,25,33];
+ if(gear<4&&c.v>=up[gear])gear++;
  if(gear>0&&c.v<=low[gear])gear--;
  rotations=clamp((c.v-low[gear])/(up[gear]-low[gear])*.62+(gear?.38:.13)+Math.abs(c.slip)*.16,0,1);
  $('rpm').style.transform='scaleX('+rotations+')';
- write('lap',c.challenge?Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):'VUELTA '+(c.lap+1));
+ $('start').hidden=!c.rival||c.elapsed>.64;
+ if(c.rival){
+  const ai=c.rival;
+  write('lights',c.count>0?String(Math.ceil(c.count/.75)):'¡YA!');
+  write('order',c.count>0?'1 CONTRA 1':c.s>=ai.s?'1.º / 2':'2.º / 2');
+  write('lead',c.count>0?'':distance(c));
+  $('order').style.color=c.s>=ai.s?'var(--gold)':'#61efff';
+  $('botDot').setAttribute('cx',ai.frame.x);$('botDot').setAttribute('cy',ai.frame.z);
+  write('lap',Math.max(0,Math.ceil(L-c.s))+' m');
+ }else write('lap',c.challenge?Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):'VUELTA '+(c.lap+1));
  $('lap').style.color=c.challenge&&remaining<=10?'#ffcd21':'';
  $('dot').setAttribute('cx',c.frame.x);$('dot').setAttribute('cy',c.frame.z);
  write('score',pts(c.points));
@@ -232,7 +306,11 @@ function frame(){
  if(state!=='run')return;
  const now=performance.now(),time=Math.max(0,(now-drawClock)*.001);drawClock=now;
  advance(now);
- view.tune(time);view.draw(car,Math.min(time,.13));process();status();sound.tick(car,rotations);
+ view.tune(time);
+ const label=view.draw(car,Math.min(time,.13));
+ $('tag').hidden=!label;
+ if(label){$('tag').style.left=label.x+'%';$('tag').style.top=label.y+'%'}
+ process();status();sound.tick(car,rotations);
 }
 refresh();layout();change('home');requestAnimationFrame(frame);
 setTimeout(()=>{if(state==='home')build()},650);

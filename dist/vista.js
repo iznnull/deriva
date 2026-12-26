@@ -64,6 +64,7 @@ export function display(canvas){
  const weather=coast(scene),model=coupe(),marks=trails(scene);
  scene.add(model.car);
  const target=new T.Vector3(),position=new T.Vector3();
+ let rival,skids;const label=new T.Vector3();
  let w,h,quality=1,frames=0,total=0;
  function resize(width,height,sharp=1){
   w=width;h=height;
@@ -73,20 +74,32 @@ export function display(canvas){
   camera.updateProjectionMatrix();frames=total=0
  }
  function draw(c,dt){
-  const p=c.frame,vel=c.v/32;
+  const p=c.frame,vel=c.v/38;
   const ahead=at(c.s+11+c.v*.21),orientation=p.a+c.camDir+clamp(delta(ahead.a,p.a)*.21,-.12,.12);
-  const reach=6.38+.53*vel+.34*Math.abs(c.slip);
+  const reach=6.38+(c.rival?.86:0)+.53*vel+.34*Math.abs(c.slip);
   const shake=c.kick;
-  position.set(...side(p,c.offset));
+  const start=c.rival?clamp(1-c.elapsed/1.65,0,1):0;
+  position.set(...side(p,c.offset+start*start*(3-2*start)*2.15));
   const ax=Math.cos(orientation),az=Math.sin(orientation);
   const back=at(c.s-reach);
   const rattle=(Math.random()-.5)*shake*.25;
-  camera.position.set(position.x-reach*ax+rattle,back.h+2.42+.32*vel+rattle,position.z-reach*az);
+  camera.position.set(position.x-reach*ax+rattle,back.h+2.42+(c.rival?.46:0)+.32*vel+rattle,position.z-reach*az);
   target.set(position.x+ax*10.4,position.y+.22+10.4*p.slope,position.z+az*10.4);
   camera.lookAt(target);camera.rotateZ(c.roll*.24+rattle*.16);
   camera.fov=52+vel*6+Math.abs(c.slip)*2+Math.max(0,1.56-camera.aspect)*12;
   camera.updateProjectionMatrix();
-  model.update(c,dt);marks.update(c,dt);weather(camera,c);renderer.render(scene,camera)
+  const ai=c.rival;
+  if(ai&&!rival){rival=coupe(true);scene.add(rival.car);skids=trails(scene)}
+  if(rival){
+   rival.car.visible=!!ai&&ai.s>c.s-2.6&&ai.s<c.s+160;
+   if(ai){rival.update(ai,dt);skids.update(ai,dt)}
+  }
+  model.update(c,dt);marks.update(c,dt);weather(camera,c);renderer.render(scene,camera);
+  if(ai&&rival.car.visible&&ai.s-c.s<52){
+   label.copy(rival.car.position);label.y+=1.87;label.project(camera);
+   if(label.z<1&&label.z>0&&Math.abs(label.x)<.94&&label.y<.56&&label.y>-.6)
+    return {x:(1+label.x)*50,y:(1-label.y)*50}
+  }
  }
  function tune(dt){
   if(dt<=0||dt>.35)return;
@@ -98,5 +111,5 @@ export function display(canvas){
    else if(avg>=.0178||frames>210){frames=total=0}
   }
  }
- return {draw,resize:(w,h)=>resize(w,h,quality),tune,clear:marks.clear}
+ return {draw,resize:(w,h)=>resize(w,h,quality),tune,clear(){marks.clear();skids?.clear()}}
 }

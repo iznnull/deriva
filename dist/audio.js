@@ -42,6 +42,9 @@ export function sonido(){
   o.start(t);o.stop(t+len)
  }
  function event(e){
+  if(e==='count')tone(520,.18,.26);
+  if(e==='go')tone(1040,.4,.32);
+  if(e==='boost')tone(164,.38,.14,522);
   if(e==='pull')tone(290,.085,.19,80);
   if(e==='hit'){tone(164,.38,.72,29);tone(605,.12,.19,44)}
   if(e==='bank'){tone(784,.18,.17);tone(1175,.31,.16,1175,.072)}
@@ -49,7 +52,7 @@ export function sonido(){
  }
  function tick(c,rpm){
   if(!enabled||!ctx||!live)return;
-  const speed=c.v/32,slip=Math.min(1,Math.abs(c.slip)*1.75+(c.braking?.27:0))*Math.min(1,c.v*.12);
+  const speed=c.v/43,slip=Math.min(1,Math.abs(c.slip)*1.75+(c.braking?.27:0))*Math.min(1,c.v*.12);
   const hz=47+134*rpm;
   set(main.frequency,hz);set(bass.frequency,hz*.493);set(filter.frequency,210+rpm*420);
   set(motor.gain,c.braking?.081:.158);set(air.gain,.22*speed);set(wind.frequency,220+speed*315);

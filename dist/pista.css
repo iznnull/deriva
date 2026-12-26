@@ -97,3 +97,36 @@ input::-moz-range-thumb{background:var(--ivory);height:2.55rem;width:2.55rem;bor
 .active .pedal svg{color:inherit}
 #flash{box-shadow:inset 0 0 5rem #ff3c20;opacity:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.modes{width:28rem;grid-template-columns:12rem 15rem;column-gap:1rem}
+.modes .primary{grid-column:span 2;justify-content:flex-start;padding-left:3.1rem;gap:1.2rem}
+.modes em{font:1.75rem/1 Fast;background:var(--ink);color:var(--gold);padding:.35rem .7rem;border-radius:.28rem;letter-spacing:0}
+.modes .alt{gap:.7rem;font-size:2.08rem}
+.modes .alt svg{width:2.35rem;height:2.35rem}
+#raceInfo,#start,#tag{position:absolute;text-align:center;left:50%;transform:translateX(-50%)}
+#raceInfo{top:var(--top)}
+#order{font:3.5rem/1 Fast;color:var(--gold)}
+#lead{font:1.78rem/1.3 Fast;color:var(--ivory)}
+#start{top:19%;display:grid;place-items:center;gap:.45rem}
+#lights{font:6.4rem/1 Race;color:var(--gold);text-shadow:.2rem .3rem var(--ink)}
+#start span,#tag{background:#09132be0;color:var(--ivory);font:1.6rem/1 Fast;padding:.55rem 1.1rem;letter-spacing:.03em;white-space:nowrap;transform:skewX(-10deg);border-radius:.32rem}
+#tag{color:#61efff;transform:translate(-50%,-100%) skewX(-10deg);border-top:2px solid #61efff;font-size:1.45rem;padding:.27rem .75rem;z-index:-1}
+#hud{isolation:isolate}
+#hud.duel #points{top:auto;bottom:2.8%;width:40%;display:flex;justify-content:center;align-items:center;gap:1.8rem}
+#hud.duel #combo{font-size:2rem}
+#hud.duel #news{font-size:1.8rem}
+#hud.duel #news:empty{display:none}
+#guide{gap:.96rem}
+#guide .race{margin-top:.25rem}
+#guide p{line-height:1.26}
+#duelTip{color:var(--gold)}
+#result h2{font-size:4.85rem}
+
+
+#fullBtn{width:auto;border-radius:4rem;padding:0 1.5rem;gap:.78rem;font:1.55rem Label;background:#080e23d9;border-color:#fff9}
+#raceFull{pointer-events:auto;position:absolute;top:var(--top);right:calc(var(--pad) + max(4.2rem,38px) + .8rem)}
+.velocity{right:calc(var(--pad) + max(8.4rem,76px) + 2.4rem)}
+#expand h2{font-size:4rem}
+#openGame{text-decoration:none;font-size:2.28rem}
+#gameURL{pointer-events:auto;appearance:auto;background:#fff;color:#080e23;user-select:all;-webkit-user-select:all;font:1.4rem Label;border:0;border-radius:.5rem;padding:1rem}
+:fullscreen, :-webkit-full-screen{background:var(--ink)}

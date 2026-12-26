@@ -11,6 +11,7 @@
 <symbol id="cup" viewBox="0 0 24 24"><path d="M6 4h12c0 8-2 12-6 12S6 12 6 4Zm0 2H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v4m-4 1h8"/></symbol>
 <symbol id="config" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
 <symbol id="full" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="reduce" viewBox="0 0 24 24"><path d="M4 10h6V4m4 0v6h6m0 4h-6v6m-4 0v-6H4"/></symbol>
 <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-4"/></symbol>
 <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 1 1 4.5 2.4Q12 13 12 14m0 3v.1"/></symbol>
 <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12m8-12v12"/></symbol>
@@ -24,7 +25,8 @@
  <div class="hero">
   <h1>DERIVA<span>Costa Brava<svg viewBox="0 0 200 16" preserveAspectRatio="none"><path fill="currentColor" d="M0 13Q85 -5 200 5Q64 6 3 16Z"/></svg></span></h1>
   <div class="modes">
-   <button class="race primary" data-act="free"><strong>Jugar</strong><i class="flag"></i></button>
+   <button class="race primary" data-act="duel"><strong>1 contra 1</strong><em>vs IA</em><i class="flag"></i></button>
+   <button class="race alt" data-act="free"><svg><use href="#drift"/></svg><strong>Libre</strong></button>
    <button class="race alt" data-act="timed"><svg><use href="#clock"/></svg><strong>Reto 90 s</strong></button>
   </div>
  </div>
@@ -32,10 +34,14 @@
 </section>
 <section id="hud" hidden>
  <div class="shade"></div>
- <div class="route"><div id="lap"></div><svg id="map" viewBox="-365 -400 788 460"><defs><path id="path"/></defs><use href="#path" stroke="#13182c" stroke-width="33"/><use href="#path" stroke="#fff9ee" stroke-width="16"/><circle id="dot" r="29" fill="#ffca16" stroke="#131627" stroke-width="12"/></svg></div>
- <div id="points"><b id="score">0</b> PTS<div id="combo" hidden><span id="gain"></span><b id="multi"></b><div class="meter"><div id="fill"></div></div></div>
+ <div class="route"><div id="lap"></div><svg id="map" viewBox="-365 -400 788 460"><defs><path id="path"/></defs><use href="#path" stroke="#13182c" stroke-width="33"/><use href="#path" stroke="#fff9ee" stroke-width="16"/><circle id="botDot" r="36" fill="#33eaff" stroke="#131627" stroke-width="9"/><circle id="dot" r="29" fill="#ffca16" stroke="#131627" stroke-width="12"/></svg></div>
+ <div id="raceInfo" hidden><div id="order"></div><div id="lead"></div></div>
+ <div id="start" hidden><strong id="lights"></strong><span>1 VUELTA · GANA EL PRIMERO</span></div>
+ <div id="tag" hidden>IA</div>
+ <div id="points"><span id="scoreBox"><b id="score">0</b> PTS</span><div id="combo" hidden><span id="gain"></span><b id="multi"></b><div class="meter"><div id="fill"></div></div></div>
  <div id="news"></div></div>
  <div class="velocity"><span id="speed">0</span> <b>km/h</b><div><i id="rpm"></i></div></div>
+ <button id="raceFull" class="icon" data-act="full" aria-label="Pantalla completa"><svg><use href="#full"/></svg></button>
  <button id="pauseBtn" class="icon" data-act="pause" aria-label="Pausa"><svg><use href="#pause"/></svg></button>
  <div id="steer" aria-label="Joystick de dirección"><div class="base"><div id="stick"></div></div></div>
  <div id="brake" role="button" aria-label="Freno de mano"><div class="pedal"><svg><use href="#drift"/></svg>Freno de mano</div></div>
@@ -58,7 +64,8 @@
   <h2>Cómo jugar</h2>
   <p>El coche acelera solo. Desliza el joystick a izquierda o derecha para girar.</p>
   <p>Entra en la curva y toca el freno de mano. Suéltalo y gira al lado contrario para enderezar el coche.</p>
-  <p>Enlaza derrapes para multiplicar hasta ×5. Deja que se vacíe la barra para guardar los puntos. Si chocas antes, pierdes el combo.</p>
+  <p id="duelTip">En 1 contra 1, gana quien complete la vuelta primero. Sal de un derrape limpio para activar el turbo.</p>
+  <p id="scoreTip">Enlaza derrapes para multiplicar hasta ×5. Deja que se vacíe la barra para guardar los puntos. Si chocas antes, pierdes el combo.</p>
   <small>Teclado · A / D o flechas para girar · Espacio para derrapar · P para pausar</small>
   <button class="race primary" data-act="back"><strong>Entendido</strong></button>
  </div>
@@ -70,13 +77,20 @@
   <div class="slider"><input id="assist" type="range" min="0" max="100" step="5"></div>
   <div class="pair"><button data-act="defaults">Restablecer</button><button data-act="back" class="ok">Listo</button></div>
  </div>
+ <div id="expand" class="panel" hidden>
+  <h2>Pantalla completa</h2>
+  <p>Esta vista bloquea la pantalla completa. Abre el juego en el navegador y vuelve a pulsar el botón de ampliar.</p>
+  <a id="openGame" class="race primary" href="https://deriva-costa-brava.iznnull.chatgpt.site/" target="_blank" rel="noopener noreferrer"><strong>Abrir en navegador</strong></a>
+  <div class="pair"><button data-act="copy" id="copy">Copiar enlace</button><button data-act="back">Volver</button></div>
+  <input id="gameURL" readonly hidden aria-label="Enlace del juego">
+ </div>
  <div id="loading" hidden>Preparando el circuito…</div>
  <button class="icon" id="close" data-act="back" aria-label="Cerrar"><svg><use href="#cross"/></svg></button>
 </section>
 <nav id="actions">
  <button class="icon" data-act="sound" id="sound" aria-label="Silenciar"><svg><use href="#audio"/></svg></button>
  <button class="icon" data-act="settings" aria-label="Ajustes"><svg><use href="#config"/></svg></button>
- <button class="icon" data-act="full" id="fullBtn" aria-label="Pantalla completa"><svg><use href="#full"/></svg></button>
+ <button class="icon" data-act="full" id="fullBtn" aria-label="Pantalla completa"><svg><use href="#full"/></svg><span id="fullText">Pantalla completa</span></button>
 </nav>
 </main><script type="module" src="juego.js"></script>
 </body></html>
