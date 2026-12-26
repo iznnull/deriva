@@ -236,14 +236,16 @@ function podium(){
 }
 function process(){
  for(const {name,value} of car.events){
-  sound.event(name);
+  sound.event(name,value);
   if(name==='goal'){podium();continue}
   if(name==='boost')message('¡TURBO!','#55efff');
   if(name==='bank'){
    if(value>prefs.record){prefs.record=value;save();if(!car.rival)message('¡RÉCORD!  +'+pts(value),'#ffdf39')}
    else if(!car.rival)message('+'+pts(value)+' PTS')
   }
-  if(name==='hit')message('¡ROCE!','#ffce94');
+  if(name==='hit')message(value>.45?'¡IMPACTO!':'¡ROCE!','#ffce94');
+  if(name==='contact')message(value>.45?'¡CHOQUE!':'¡CONTACTO!','#ffbc80');
+  if(name==='rear')message('¡GOLPE POR DETRÁS!','#ffbc80');
   if(name==='lap'&&!car.rival)message('VUELTA '+(value+1));
   if(name==='finish'){
    const beat=car.points>prefs.timed;

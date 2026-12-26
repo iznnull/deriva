@@ -91,7 +91,7 @@ export function software(canvas){
   m.multiplyMatrices(mv,o.matrixWorld);const p=m.elements,wr=o.matrixWorld.elements,tint=mat.color;
   texture=mat.map?pixels(mat.map):null;alpha=mat.opacity;write=mat.depthWrite;
   const lit=mat.isMeshLambertMaterial||mat.isMeshPhongMaterial;
-  const end=idx?idx.length:att.position.count;
+  const end=Math.min(geo.drawRange.count,idx?idx.length:att.position.count);
   for(let i=0;i<end;i+=3){
    let mask=31;
    for(let j=0;j<3;j++){

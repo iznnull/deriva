@@ -1,4 +1,6 @@
-import {Car,L,at,clamp,approach,LIMIT,delta} from './fisica.js';
+import {Car,L,at,clamp,approach,delta} from './fisica.js';
+
+import {collide} from './choques.js';
 
 // Una vuelta desde la parrilla. El rival usa los mismos neumáticos y motor.
 export class Duelo extends Car {
@@ -21,7 +23,7 @@ export class Duelo extends Car {
   }
   if(Math.abs(gap)<5&&Math.abs(ai.offset-this.offset)>1)this.side=Math.sign(ai.offset-this.offset);
   const avoid=clamp((gap<0?12+gap:22-gap)/10,0,1);
-  const pass=clamp(this.offset+this.side*4.2,-5.6,5.6);
+  const pass=clamp(this.offset+this.side*3.72,-5.6,5.6);
   lane+=(pass-lane)*avoid;
   this.line=approach(this.line,lane,3.8,dt);
   const curving=delta(near.a,p.a)*ai.v/(6+ai.v*.14);
@@ -32,32 +34,6 @@ export class Duelo extends Car {
    (ai.elapsed<2.8?2.9:0);
   ai.step(dt,clamp(steer,-1,1),brake,.64,pace);
   ai.events.length=0
- }
- contact(){
-  const ai=this.rival,d=ai.s-this.s,x=ai.offset-this.offset;
-  if(Math.abs(d)>5.1||Math.abs(x)>4.8)return;
-  const width=2.18+1.18*(Math.abs(Math.sin(this.dir+this.slip))+Math.abs(Math.sin(ai.dir+ai.slip)));
-  const overlap=width-Math.abs(x);
-  if(overlap<=0)return;
-  // Un toque lateral separa las carrocerías. En un alcance cede el coche de atrás.
-  if(Math.abs(d)>3.5&&overlap>4.65-Math.abs(d)){
-   const front=d>0?ai:this,back=d>0?this:ai;
-   if(front.s-back.s<4.65){
-    back.s=front.s-4.65;back.frame=at(back.s);
-    back.v=Math.min(back.v,front.v*.985);
-    if(back===this)this.kick=Math.max(this.kick,.13)
-   }
-  }else if(Math.abs(d)<4.65){
-   const side=Math.sign(x)||this.side;
-   ai.offset=clamp(ai.offset+side*overlap*.66,-LIMIT,LIMIT);
-   this.offset=clamp(ai.offset-side*width,-LIMIT,LIMIT);
-   ai.offset=this.offset+side*width;
-   if((this.dir-ai.dir)*side>0){
-    const average=(this.dir+ai.dir)*.5;
-    this.dir=average-.016*side;ai.dir=average+.016*side;
-    this.kick=Math.max(this.kick,.12)
-   }
-  }
  }
  step(dt,axis,brake,assist=.6){
   if(this.finished)return;
@@ -78,7 +54,7 @@ export class Duelo extends Car {
    if(this.sliding>.19&&!brake){this.boost=1.18;this.event('boost')}
    this.sliding=0
   }
-  this.contact();
+  collide(this,ai);
   if(Math.max(this.s,ai.s)>=L){
    const crossing=(from,to)=>to>=L?(L-from)/(to-from):Infinity;
    const player=crossing(s,this.s),bot=crossing(r,ai.s);

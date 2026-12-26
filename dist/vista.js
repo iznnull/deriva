@@ -1,3 +1,4 @@
+import {sparks} from './chispas.js';
 import {software} from './ligero.js';
 import * as T from './motor.js';
 import {coast} from './mundo.js';
@@ -61,7 +62,7 @@ export function display(canvas){
  const context=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
  const renderer=context?new T.WebGLRenderer({canvas,context,alpha:false,antialias:true}):software(canvas);
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1,.18,640);
- const weather=coast(scene),model=coupe(),marks=trails(scene);
+ const weather=coast(scene),model=coupe(),marks=trails(scene),metal=sparks(scene);
  scene.add(model.car);
  const target=new T.Vector3(),position=new T.Vector3();
  let rival,skids;const label=new T.Vector3();
@@ -94,7 +95,7 @@ export function display(canvas){
    rival.car.visible=!!ai&&ai.s>c.s-2.6&&ai.s<c.s+160;
    if(ai){rival.update(ai,dt);skids.update(ai,dt)}
   }
-  model.update(c,dt);marks.update(c,dt);weather(camera,c);renderer.render(scene,camera);
+  model.update(c,dt);marks.update(c,dt);metal.update(c,dt);weather(camera,c);renderer.render(scene,camera);
   if(ai&&rival.car.visible&&ai.s-c.s<52){
    label.copy(rival.car.position);label.y+=1.87;label.project(camera);
    if(label.z<1&&label.z>0&&Math.abs(label.x)<.94&&label.y<.56&&label.y>-.6)
@@ -111,5 +112,5 @@ export function display(canvas){
    else if(avg>=.0178||frames>210){frames=total=0}
   }
  }
- return {draw,resize:(w,h)=>resize(w,h,quality),tune,clear(){marks.clear();skids?.clear()}}
+ return {draw,resize:(w,h)=>resize(w,h,quality),tune,clear(){marks.clear();metal.clear();skids?.clear()}}
 }

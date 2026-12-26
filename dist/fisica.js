@@ -47,9 +47,20 @@ export class Car{
  constructor(challenge=false){
   Object.assign(this,{s:0,offset:0,v:0,dir:0,slip:0,slide:0,wheel:0,grip:1,braking:false,hold:0,
    turn:0,roll:0,points:0,combo:0,comboTime:0,mult:1,drifting:false,saved:0,best:0,hits:0,
-   elapsed:0,challenge,finished:false,camDir:0,frame:at(0),cool:0,kick:0,since:-5,lap:0,events:[]})
+   elapsed:0,challenge,finished:false,camDir:0,frame:at(0),cool:0,kick:0,lastContact:-5,lastWall:-5,impact:null,since:-5,lap:0,events:[]})
  }
  event(name,value=0){this.events.push({name,value})}
+ edge(){
+  const angle=this.dir+this.slip;
+  return Math.min(LIMIT,HALF-1.055*Math.abs(Math.cos(angle))-2.27*Math.abs(Math.sin(angle)))
+ }
+ crash(force,point,kind){
+  this.hits++;this.cool=.42;this.kick=Math.max(this.kick,force);
+  this.combo=0;this.comboTime=0;this.saved=0;this.mult=1;
+  this.drifting=false;this.boost=0;this.sliding=0;
+  this.impact={force,point,kind,angle:this.frame.a,speed:this.v};
+  this.event(kind,force)
+ }
  bank(){
   if(this.combo>=1){const v=Math.round(this.combo);this.points+=v;this.best=Math.max(this.best,v);this.event('bank',v)}
   this.combo=0;this.comboTime=0;this.mult=1;this.saved=0
@@ -93,15 +104,22 @@ export class Car{
   this.s+=ds;this.frame=at(this.s);
   this.dir=clamp(this.dir+this.turn*dt-delta(this.frame.a,p.a),-1.03,1.03);
   this.offset+=Math.sin(this.dir)*this.v*dt;
-  const edge=LIMIT-.53*Math.abs(Math.sin(this.dir+this.slip));
+  const edge=this.edge();
   if(Math.abs(this.offset)>edge){
-   const sign=Math.sign(this.offset),impact=Math.max(0,this.dir*sign);
+   const sign=Math.sign(this.offset),normalSpeed=Math.max(0,Math.sin(this.dir)*sign*this.v);
    this.offset=edge*sign;
-   if(impact>.035&&this.cool<=0){
-    this.hits++;this.cool=.58;this.v*=.81-.26*impact;this.kick=Math.min(1,impact*2+.23);
-    this.event('hit',sign);this.combo=0;this.comboTime=0;this.saved=0;this.mult=1;
+   const force=clamp(.19+normalSpeed*.054,.2,1);
+   if(this.elapsed-this.lastWall>.4&&this.v>2){
+    this.lastWall=this.elapsed;
+    const corner=sign*Math.sign(Math.sin(this.dir+this.slip))*1.76;
+    const point=side(at(this.s+corner),sign*HALF,.58);
+    this.crash(force,point,'hit');
+    this.v*=1-.045-force*.33
    }
-   if(impact>0){this.dir=-sign*(.09+.18*impact);this.turn=-sign*.16;this.slip*=.46;this.grip=.78}
+   if(normalSpeed>0){
+    this.dir=-sign*(.063+.22*force);this.turn=-sign*(.16+.22*force);
+    this.slip*=.53;this.grip=.78
+   }
   }
   this.camDir=approach(this.camDir,this.dir*.58+this.slip*.18,5.7,dt);
   this.drifting=Math.abs(this.slip)>.195&&this.v>9&&this.cool<=0&&Math.abs(this.offset)<LIMIT-.35;

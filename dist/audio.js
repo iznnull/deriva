@@ -41,12 +41,24 @@ export function sonido(){
   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(amount,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+len);
   o.start(t);o.stop(t+len)
  }
- function event(e){
+ function metal(force,wall){
+  if(!enabled||!ctx)return;
+  const t=ctx.currentTime,noise=ctx.createBufferSource(),band=ctx.createBiquadFilter(),level=ctx.createGain();
+  noise.buffer=source;noise.connect(band);band.type='bandpass';band.Q.value=.85;
+  band.frequency.setValueAtTime(wall?2700:1490,t);band.frequency.exponentialRampToValueAtTime(190,t+.19);
+  band.connect(level);level.connect(master);
+  level.gain.setValueAtTime(.32+.73*force,t);
+  level.gain.exponentialRampToValueAtTime(.0001,t+.22+force*.23);
+  noise.start(t);noise.stop(t+.5);
+  tone(149,.19+.23*force,.29+.51*force,31);
+  tone(wall?624:386,.13,.09+.13*force,67)
+ }
+ function event(e,value){
   if(e==='count')tone(520,.18,.26);
   if(e==='go')tone(1040,.4,.32);
   if(e==='boost')tone(164,.38,.14,522);
   if(e==='pull')tone(290,.085,.19,80);
-  if(e==='hit'){tone(164,.38,.72,29);tone(605,.12,.19,44)}
+  if(e==='hit'||e==='contact'||e==='rear')metal(value,e==='hit');
   if(e==='bank'){tone(784,.18,.17);tone(1175,.31,.16,1175,.072)}
   if(e==='lap')tone(988,.47,.16,1976)
  }
