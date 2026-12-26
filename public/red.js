@@ -1,4 +1,5 @@
-import {Carrera} from './carrera.js';
+import {Directo} from './directo.js';
+import {Carrera} from './carrera.js?v=6';
 
 export function token(){
  return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
@@ -15,14 +16,14 @@ export class Sala{
   this.record=[0,0];this.seat=1<<slot;this.peer=1-slot;
  }
  async send(op,extra={}){
-  const init={op,id:this.id,key:this.key,slot:this.slot,round:this.round,...extra};
+  const init={op,hz:60,id:this.id,key:this.key,slot:this.slot,round:this.round,...extra};
   const t=performance.now();
   const response=await fetch('/api/sala',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
    body:JSON.stringify(init),signal:AbortSignal.timeout?.(4900),keepalive:op==='leave'});
   const data=await response.json();
   if(!response.ok)throw Object.assign(new Error(data.error||'No se pudo abrir la sala.'),{fatal:response.status<500});
   const end=performance.now(),rtt=end-t;
-  if(data.now&&rtt<this.delay){
+  if(op!=='signal'&&data.now&&rtt<this.delay){
    this.offset=data.now-(t+end)*.5;this.delay=rtt
   }
   this.last=end;
@@ -39,16 +40,30 @@ export class Sala{
   clearTimeout(this.timer);
   if(!this.closed)this.timer=setTimeout(()=>this.exchange(),ms)
  }
- queue(op){
-  this.action=op;
+ queue(op,extra={}){
+  this.action={op,extra};
+
   if(!this.busy)this.schedule(0)
  }
- update(r){
+ pick(key,value){
+  if(this.running||this.done||this.closed||(this.data.ready&this.seat))return;
+  const extra=this.action?.op==='pick'?this.action.extra:{};
+  this.queue('pick',{...extra,[key]:value});
+  this.notify('lobby',this.data)
+ }
+ append(start,keys){
+  if(!this.running||!keys)return false;
+  const skip=this.sim.other.length-start;
+  if(skip<0||skip>=keys.length)return false;
+  this.sim.other+=keys.slice(skip);return true
+ }
+ update(r,after=0){
   const prev=this.data;
   this.data=r;
   if(r.round!==this.round){
-   this.round=r.round;this.roundStart=0;this.ack=0;this.done=false;
-   this.running=false;this.sim=null;this.action=null
+   this.direct?.close();this.direct=null;
+   this.round=r.round;this.roundStart=0;this.ack=0;this.done=false;after=0;
+   this.running=false;this.sim=null;this.action=null;this.beforeSend=null;this.relayBackup=false
   }
   if(!r.start){
    this.notify('lobby',r);return
@@ -57,16 +72,20 @@ export class Sala{
    this.sim=new Carrera(r,this.slot);
    this.running=true;
    this.roundStart=r.start-this.offset;
+   if(r.direct===3&&typeof RTCPeerConnection==='function'){
+    try{this.direct=new Directo(this)}catch{this.direct=null}
+   }
    this.notify('grid',r)
   }
   if(this.running){
    this.ack=r.ack||0;
-   this.sim.other+=r.remote||'';
+   this.append(after,r.remote);
+   if(r.sdp)this.direct?.receive(r.sdp);
    if((r.finished&this.seat)!==0){
-    this.done=true;this.running=false;
+    this.done=true;this.running=false;this.direct?.close();
     if(r.winner!==2)this.record[r.winner]++;
     this.notify('result',r)
-   }else if((r.now-r['seen'+this.peer]>14500||this.sim.own.length-this.sim.other.length>900)&&!(r.finished&(1<<this.peer))){
+   }else if((r.now-r['seen'+this.peer]>14500||this.sim.own.length-this.sim.other.length>30*this.sim.hz)&&!(r.finished&(1<<this.peer))){
     this.fail('El otro piloto ha perdido la conexión.')
    }
   }else if(this.done&&prev?.again!==r.again)this.notify('again',r)
@@ -78,10 +97,15 @@ export class Sala{
   if(this.closed||this.busy)return;
   this.busy=true;
   const t=performance.now();
-  let op=this.action||'sync',extra={};
+  const action=this.action;
+  let op=action?.op||'sync',extra=action?.extra||{};
+  if(op==='ready')extra={car:this.data['car'+this.slot],track:this.data.track,...extra};
   if(this.running){
+   this.beforeSend?.(t);
+   if(this.closed)return;
    const {other,own,winner,confirmed}=this.sim;
-   extra={from:this.ack,after:other.length,keys:own.slice(this.ack,this.ack+6000)};
+   extra={from:this.ack,after:other.length,keys:own.slice(this.ack,this.ack+6000),
+    pull:!!this.direct&&!this.direct.closed&&!this.direct.remote};
    if(winner!==null&&this.ack>=2*confirmed){op='finish';extra.winner=winner}
    else if(extra.keys.length)op='input';
    else op='sync'
@@ -89,8 +113,8 @@ export class Sala{
   try{
    const r=await this.send(op,extra);
    if(this.closed)return;
-   if(op===this.action)this.action=null;
-   this.update(r)
+   if(action===this.action)this.action=null;
+   this.update(r,extra.after||0)
   }catch(e){
    if(this.closed)return;
    if(e.fatal||performance.now()-this.last>14000){
@@ -99,21 +123,31 @@ export class Sala{
    this.busy=false;this.schedule(400);return
   }
   this.busy=false;
-  const wait=this.action?0:this.running?125:this.done?850:this.data.car1===null?1350:550;
+  const fast=this.direct?.connected&&performance.now()-this.direct.last<160;
+  this.relayBackup=fast;
+  const wait=this.action?0:this.running?(this.sim.winner!==null?0:fast?460:60):this.done?500:this.data.car1===null?1050:380;
   this.schedule(Math.max(8,wait-(performance.now()-t)))
  }
  sample(t,axis,pull){
   if(!this.running)return 0;
-  return this.sim.sample(t-this.roundStart,axis,pull)
+  const dt=this.sim.sample(t-this.roundStart,axis,pull);
+  if(dt>0)this.direct?.push(this.sim.own);
+  if(this.relayBackup&&!this.busy&&(!this.direct?.connected||t-this.direct.last>170)){
+   this.relayBackup=false;this.schedule(0)
+  }
+  return dt
  }
  draw(t){
   if(!this.running)return '';
   const ms=t-this.roundStart;
   this.sim.advance(ms);
   if(ms>218000){this.fail('La carrera ha superado el tiempo de conexión.');return ''}
-  if(this.sim.winner!==null)return 'Confirmando llegada…';
+  if(this.sim.winner!==null){
+   if(!this.busy)this.schedule(0);
+   return 'Confirmando llegada…'
+  }
   if(t-this.last>1700)return 'Reconectando…';
-  if(ms>0&&this.sim.own.length-this.sim.other.length>62)return 'Esperando conexión del rival…';
+  if(ms>0&&this.sim.own.length-this.sim.other.length>2*this.sim.hz)return 'Esperando conexión del rival…';
   return ''
  }
  fail(reason){
@@ -122,7 +156,7 @@ export class Sala{
  }
  close(tell=true){
   if(this.closed)return;
-  clearTimeout(this.timer);this.closed=true;
+  clearTimeout(this.timer);this.closed=true;this.direct?.close();
   if(tell&&this.data)this.send('leave').catch(()=>{})
  }
 }

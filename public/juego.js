@@ -1,9 +1,9 @@
-import {multijugador} from './sala.js';
+import {multijugador} from './sala.js?v=6';
 import {Duelo} from './duelo.js';
 import {selector} from './garaje.js';
 import {garage,circuits} from './catalogo.js';
 import {Car,selectTrack,clamp,L} from './fisica.js';
-import {display} from './vista.js';
+import {display} from './vista.js?v=6';
 import {sonido} from './audio.js';
 const $=id=>document.getElementById(id),stage=$('stage'),road=$('road'),sound=sonido();
 const fmt=new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0});
@@ -32,7 +32,9 @@ function rect(el){
  const r=el.getBoundingClientRect();
  return portrait?[r.top,r.height]:[r.left,r.width]
 }
+let previousStick;
 function paintStick(v){
+ if(v===previousStick)return;previousStick=v;
  $('stick').style.transform='translate3d('+v*3.13+'rem,0,0)'
 }
 function brake(on){
@@ -141,10 +143,17 @@ function prepare(mine,theirs,slot){
 }
 function launch(c,network){
  car=c;exitUntil=0;
+ // La red sigue tomando muestras aunque el navegador retrase el renderizado.
+ if(network)multi.room.beforeSend=now=>{
+  if(state!=='run'||car!==c)return;
+  advance(now);
+  if(now-drawClock>200)multi.room.draw(now)
+ };
  $('pauseBtn').querySelector('use').setAttribute('href',network?'#cross':'#pause');
  $('pauseBtn').setAttribute('aria-label',network?'Salir de la carrera':'Pausa');
  $('tag').textContent=network?'RIVAL':'IA';
  $('netNotice').hidden=true;
+ $('netType').hidden=!network;
  $('hud').classList.toggle('duel',!!car.rival);
  $('raceInfo').hidden=!car.rival;
  $('scoreBox').hidden=!!car.rival;
@@ -173,6 +182,7 @@ function act(a){
   case 'go':if(online())multi.open(raceMode==='online');else start();break;
   case 'share':case 'copyRoom':multi.share(a==='share');break;
   case 'ready':multi.ready();break;
+  case 'toRoom':multi.back();break;
   case 'restart':if(online())multi.rematch();else start();break;
   case 'pause':
    if(state!=='run')break;
@@ -353,6 +363,7 @@ function frame(){
  advance(now);
  if(online()){
   const notice=multi.room.draw(now);
+  write('netType',multi.room.direct?.connected?'Directa':'Servidor');
   if(state!=='run')return;
   const text=now<exitUntil?'Pulsa otra vez para salir':notice;
   $('netNotice').hidden=!text;write('netNotice',text)

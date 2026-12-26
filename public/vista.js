@@ -117,7 +117,7 @@ export function display(canvas){
   if(ai&&!rival){rival=coupe(true,ai.id);rival.id=ai.id;scene.add(rival.car);skids??=trails(scene)}
   if(rival){
    rival.car.visible=!!ai&&ai.s>c.s-2.6&&ai.s<c.s+160;
-   if(ai){rival.update(ai,dt);skids.update(ai,dt)}
+   if(ai){if(rival.car.visible)rival.update(ai,dt);skids.update(ai,dt)}
   }
   model.update(c,dt);marks.update(c,dt);metal.update(c,dt);weather(camera,c);renderer.render(scene,camera);
   if(ai&&rival.car.visible&&ai.s-c.s<52){
@@ -127,13 +127,13 @@ export function display(canvas){
   }
  }
  function tune(dt){
-  if(dt<=0||dt>.35)return;
-  frames++;total+=dt;
-  if(frames>=34){
+  if(dt<=0||document.hidden)return;
+  frames++;total+=Math.min(.2,dt);
+  if(frames>=24||(frames>=6&&total/frames>.065)){
    const avg=total/frames;
-   if(avg>.029&&quality>.56){quality=Math.max(.55,quality*.81);resize(w,h,quality)}
-   else if(avg<.0178&&quality<.995&&frames>200){quality=Math.min(1,quality+.08);resize(w,h,quality)}
-   else if(avg>=.0178||frames>210){frames=total=0}
+   if(avg>.022&&quality>.56){quality=Math.max(.55,quality*.81);resize(w,h,quality)}
+   else if(avg<.0172&&quality<.995&&frames>270){quality=Math.min(1,quality+.08);resize(w,h,quality)}
+   else if(avg>=.0172||frames>280){frames=total=0}
   }
  }
  return {draw,resize:(w,h)=>resize(w,h,quality),tune,clear(){marks?.clear();metal?.clear();skids?.clear()}}

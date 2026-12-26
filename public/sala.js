@@ -1,29 +1,53 @@
-import {Sala,token,enlace} from './red.js';
+import {Sala,token,enlace} from './red.js?v=6';
 import {garage,circuits} from './catalogo.js';
 
 export function multijugador({prefs,change,selectMode,prepare,run,initSound,timeText}){
  const $=id=>document.getElementById(id);
- let room=null,code='',preparing=false;
+ let room=null,code='',preparing=false,drawing=false;
  const set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
  const show=(id,on)=>$(id).hidden=!on;
  const img=(id,n)=>{const src='coche'+n+'.webp';if($(id).getAttribute('src')!==src)$(id).src=src};
+ let approvedTrack=null,changedTrack=false;
+ const cycles=Array.from(document.querySelectorAll('[data-pick]'));
+ for(const button of cycles)button.onclick=()=>{
+  if(!room||!room.data||preparing)return;
+  const key=button.dataset.pick,n=key==='track'?circuits.length:garage.length;
+  const old=key==='track'?prefs.track:prefs.vehicle;
+  changedTrack=false;room.pick(key,(old+Number(button.dataset.step)+n)%n)
+ };
  function lobby(r){
   const me=room.slot,other=room.peer,solo=r.car1===null;
   const mine=!!(r.ready&room.seat),theirs=!!(r.ready&(1<<other));
-  $('lobby').style.setProperty('--coverPic','url(mapa'+r.track+'.webp)');
-  set('raceTrack',circuits[r.track].name);
+  const pending=room.action?.op==='pick'?room.action.extra:null;
+  if(approvedTrack!==null&&!mine&&r.track!==approvedTrack){
+   changedTrack=true;approvedTrack=null
+  }
+  if(mine)approvedTrack=r.track;
+  if(!room.action&&!drawing)preparing=false;
+  const track=pending?.track??r.track,car=pending?.car??r['car'+me];
+  if(prefs.track!==track||$('raceTrack').textContent!==circuits[track].name){
+   $('lobby').style.setProperty('--coverPic','url(mapa'+track+'.webp)');
+   set('raceTrack',circuits[track].name)
+  }
+  prefs.track=track;prefs.vehicle=car;
+  for(const button of cycles)button.disabled=mine||preparing;
   $('otherSide').classList.toggle('waiting',solo);
-  img('localPic',r['car'+me]);img('otherPic',r['car'+other]??0);
-  set('localName',garage[r['car'+me]].name);
-  set('otherName',solo?'Buscando piloto':garage[r['car'+other]].name);
-  set('localState',mine?'Listo':'En sala');
+  img('localPic',car);img('otherPic',r['car'+other]??0);
+  set('localName',garage[car].name);
+  set('otherName',solo?'Esperando rival':garage[r['car'+other]].name);
+  set('localState',mine?'Listo':pending?'Cambiando…':'En sala');
   set('otherState',solo?'Sin conectar':theirs?'Listo':'En sala');
-  set('roomNote',solo?'Envía el enlace a un amigo. La sala dura 20 min.':mine?'Esperando a que tu rival esté listo…':theirs?'Tu rival está listo. ¡Cuando quieras!':'La cuenta atrás empieza cuando los dos estéis listos.');
+  const message=solo?'Comparte el enlace para invitar al segundo piloto.':mine?'Esperando a que tu rival esté listo…':changedTrack?'Ha cambiado el circuito. Confirma la nueva pista.':theirs?'Tu rival está listo. Cambiar de pista requiere volver a confirmar.':'Elige coche y circuito. La salida requiere dos pilotos listos.';
+  set('roomNote',message);
   show('inviteBtns',solo);
   if(!solo)show('roomURL',false);
+  show('directOption',!solo&&typeof RTCPeerConnection==='function');
+  if(mine)$('useDirect').checked=!!(r.direct&room.seat);
+  $('useDirect').disabled=mine||preparing;
   show('readyBtn',!solo);
-  $('readyBtn').disabled=mine||preparing;
-  $('readyBtn').querySelector('strong').textContent=mine?'Listo':preparing?'Preparando…':'Estoy listo';
+  $('readyBtn').disabled=!!pending||preparing;
+  $('readyBtn').classList.toggle('cancel',mine);
+  $('readyBtn').querySelector('strong').textContent=preparing?'Preparando…':mine?'Cancelar listo':'Estoy listo';
   if($('lobby').hidden)change('lobby')
  }
  function result(r){
@@ -33,25 +57,34 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
   set('finalScore',tie?'¡Empate!':win?'¡Victoria!':'Gana tu rival');
   set('bestTime',tie?'Los dos a la vez':(gap||'Menos de 1')+' m de diferencia');
   set('bestRun','Tú '+room.record[room.slot]+'  –  '+room.record[room.peer]+' Rival');
+  show('toRoom',true);$('toRoom').disabled=false;
   show('switchCar',false);$('repeat').disabled=false;
   $('repeat').querySelector('strong').textContent='Revancha';
   change('result')
  }
  function notify(event,r){
   if(event==='lobby')lobby(r);
-  if(event==='grid'){preparing=false;run(room.sim.car)}
+  if(event==='grid'){
+   preparing=false;approvedTrack=null;changedTrack=false;
+   prefs.track=r.track;prefs.vehicle=r['car'+room.slot];
+   run(room.sim.car)
+  }
   if(event==='result')result(r);
-  if(event==='again'&&(r.again&room.seat)===0)set('bestTime','Tu rival quiere la revancha');
+  if(event==='again'){
+   if(r.again&4)set('bestTime','Volviendo a la sala…');
+   else if(!(r.again&room.seat))set('bestTime','Tu rival quiere la revancha')
+  }
   if(event==='departed'||(event==='error'&&room.done)){
    set('bestTime','Tu rival ha salido de la sala');
-   $('repeat').disabled=true;$('repeat').querySelector('strong').textContent='Sala cerrada'
+   show('toRoom',false);$('repeat').disabled=true;$('repeat').querySelector('strong').textContent='Sala cerrada'
   }else if(event==='error')problem(r)
  }
  function problem(text){
   set('reason',text);change('problem')
  }
  function reset(){
-  room?.close();room=null;code='';preparing=false;
+  room?.close();room=null;code='';preparing=drawing=changedTrack=false;approvedTrack=null;
+  $('useDirect').checked=false;show('toRoom',false);
   if(location.hash.startsWith('#sala='))history.replaceState(null,'',location.pathname);
   $('openGame').href='https://deriva-costa-brava.iznnull.chatgpt.site/';
   show('roomURL',false);set('linkLabel','Copiar enlace');
@@ -110,14 +143,19 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
   }
  }
  function ready(){
-  if(!room||preparing)return;
-  initSound();preparing=true;lobby(room.data);
+  if(!room||preparing||room.action||room.running)return;
+  if(room.data.ready&room.seat){
+   approvedTrack=null;room.queue('unready');preparing=true;lobby(room.data);return
+  }
+  initSound();drawing=preparing=true;changedTrack=false;lobby(room.data);
+  approvedTrack=room.data.track;
   const local=room;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    if(local!==room||local.closed)return;
-   const r=room.data;
+   const r=room.data;drawing=false;
+   if(approvedTrack!==r.track){preparing=false;lobby(r);return}
    prepare(r['car'+room.slot],r['car'+room.peer],room.slot);
-   room.queue('ready')
+   room.queue('ready',{track:r.track,car:r['car'+room.slot],direct:$('useDirect').checked&&typeof RTCPeerConnection==='function'})
   }))
  }
  function rematch(){
@@ -125,5 +163,11 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
   $('repeat').disabled=true;$('repeat').querySelector('strong').textContent='Esperando rival…';
   room.queue('again')
  }
- return {get room(){return room},open,invite,share,ready,rematch,reset}
+ function back(){
+  if(!room?.done||room.closed)return;
+  $('repeat').disabled=true;$('toRoom').disabled=true;
+  set('bestTime','Volviendo a la sala…');
+  room.queue('back')
+ }
+ return {get room(){return room},open,invite,share,ready,rematch,back,reset}
 }

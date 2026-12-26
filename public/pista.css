@@ -200,3 +200,27 @@ button:disabled{cursor:default;filter:saturate(.25);opacity:.69}
 #repeat:disabled{opacity:.92}
 #result .pair:has(#switchCar[hidden]){width:16rem}
 
+
+/* Selección compartida entre carreras. */
+#lobby:not([hidden])~#actions #fullText{display:none}
+#lobby:not([hidden])~#actions #fullBtn{padding:0;width:max(4.2rem,38px)}
+#lobby .gridRoom{gap:.43rem}
+.trackCycle,.carCycle{display:flex;align-items:center;justify-content:center}
+.trackCycle{gap:1.55rem;margin:.13rem 0 .45rem}
+.trackCycle h2{margin:0;min-width:28rem;font-size:4.2rem}
+.lineup>div{width:28rem}
+.lineup .carCycle{grid-column:span 2;grid-row:2;justify-content:space-between}
+.lineup .carCycle img{width:calc(100% - 8rem)}
+.cycle{border-radius:50%;width:4.18rem;height:4.18rem;flex:none;border:.16rem solid #fff9;background:#080e23aa;color:var(--gold)}
+.cycle svg{width:2.45rem;height:2.45rem;stroke-width:3}
+.cycle[data-step="1"] svg{transform:rotate(180deg)}
+.cycle:disabled{opacity:.23}
+#lobby #roomNote{margin:.35rem 0 .3rem}
+#directOption{display:flex;align-items:center;gap:.55rem;justify-content:center;height:2.98rem;cursor:pointer;font:1.42rem Label;margin-bottom:.35rem}
+#directOption span{color:#d2dbee}
+#useDirect{pointer-events:auto;appearance:auto;width:1.82rem;height:1.82rem;accent-color:var(--gold);margin:0 .25rem 0 0}
+#lobby .text{min-height:3.75rem;margin-top:.25rem}
+#readyBtn.cancel{background:#121c38cc;border:.16rem solid #fff9;color:var(--ivory);box-shadow:none}
+#result .pair:has(#toRoom:not([hidden])){width:31rem}
+#netType{position:absolute;left:var(--pad);top:calc(var(--top) + 10rem);width:11.2rem;font:1.27rem Label;letter-spacing:.06em;text-align:center;text-transform:uppercase}
+

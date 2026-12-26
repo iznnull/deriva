@@ -1,7 +1,7 @@
-import {Car,L,clamp} from './fisica.js';
+import {Car,L,clamp,at} from './fisica.js';
 import {collide} from './choques.js';
 
-// 30 muestras por segundo. Cada muestra equivale a cuatro pasos de la física original.
+// Física a 120 Hz, con dos pasos por muestra en las nuevas salas.
 const dt=1/120;
 function drive(c,bits,assist){
  const hand=bits>=128,axis=clamp(((bits&127)-63)/63,-1,1);
@@ -14,11 +14,11 @@ function drive(c,bits,assist){
   c.sliding=0
  }
 }
-function tick(pair,inputs,assist){
+function tick(pair,x,y,assist,steps){
  const [a,b]=pair;
- for(let sub=0;sub<4;sub++){
+ for(let sub=0;sub<steps;sub++){
   const s=a.s,r=b.s;
-  drive(a,inputs[0],assist[0]);drive(b,inputs[1],assist[1]);
+  drive(a,x,assist[0]);drive(b,y,assist[1]);
   collide(a,b);
   if(a.s>=L||b.s>=L){
    const f=(x,y)=>y>=L?(L-x)/(y-x):Infinity;
@@ -38,17 +38,21 @@ export class Carrera{
   this.seat=seat;this.own='';this.other='';this.confirmed=0;this.winner=null;
   this.assist=[data.a0/100,data.a1/100];
   this.pair=[data.car0,data.car1].map((id,i)=>Object.assign(new Car(id),{boost:0,sliding:0,offset:i===0?-2.15:2.15}));
+  this.hz=data.hz===60?60:30;this.steps=120/this.hz;
+  this.preview=this.pair.map(copy);
+  this.end=0;this.history=new Uint8Array(14400);
+  this.shift=0;this.lateral=0;this.lastFrame=0;
   this.car=copy(this.pair[seat]);
   this.car.rival=copy(this.pair[1-seat]);this.car.count=2.25;
   this.car.grid=seat===0?1:-1;this.light=4;
  }
  sample(ms,turn,hand){
-  const n=Math.max(0,Math.floor(ms*.03));
+  const n=Math.max(0,Math.floor(ms*this.hz/1000));
   if(n*2<=this.own.length||this.winner!==null)return 0;
   const samples=Math.min(n-this.own.length/2,120);
   const x=(Math.round(clamp(turn,-1,1)*63)+63+(hand?128:0)).toString(16).padStart(2,'0');
   this.own+=x.repeat(samples);
-  return samples/30
+  return samples/this.hz
  }
  // Se reconstituyen los dos coches en orden de parrilla. Solo el tramo con
  // controles recibidos de ambos jugadores puede decidir un choque o el ganador.
@@ -57,27 +61,67 @@ export class Carrera{
   me.count=clamp(-ms*.00075,0,2.25);
   const light=Math.ceil(me.count/.75);
   if(this.light!==light){this.light=light;me.event(light?'count':'go')}
+
   const size=Math.min(this.own.length,this.other.length)/2;
-  const step=(cars,n,b)=>tick(cars,j?[b,byte(this.own,n)]:[byte(this.own,n),b],this.assist);
+  const limit=Math.min(this.own.length/2,size+Math.ceil(this.hz*.6));
+  if(size===this.confirmed&&limit===this.end&&this.shift===0&&this.lateral===0)return me;
+  const step=(cars,n,b)=>{
+   const a=byte(this.own,n);
+   return tick(cars,j?b:a,j?a:b,this.assist,this.steps)
+  };
+  let rebuild=false;
   while(this.confirmed<size&&this.winner===null){
-   this.winner=step(this.pair,this.confirmed,byte(this.other,this.confirmed));
+   const b=byte(this.other,this.confirmed);
+   if(this.confirmed<this.end&&b!==this.history[this.confirmed])rebuild=true;
+   this.winner=step(this.pair,this.confirmed,b);
    this.confirmed++
   }
-  for(const [i,c] of this.pair.entries()){
-   if(i===j)me.events.push(...c.events);
+  for(let i=0;i<2;i++){
+   const c=this.pair[i];
+   if(i===j&&c.events.length)me.events.push(...c.events);
    c.events.length=0;
    if(c.impact){(i===j?me:me.rival).impact=c.impact;c.impact=null}
   }
-  // Predicción local limitada hasta que llega el siguiente paquete remoto.
-  const projected=this.pair.map(copy);
-  const prev=size?byte(this.other,size-1):63;
-  if(this.winner===null)for(let k=size;k<Math.min(this.own.length/2,size+18);k++){
-   if(step(projected,k,k-size<6?prev:63)!==null)break
+  // Avanzar solo la parte nueva. Recalcular desde el último estado común
+  // si una entrada recibida difiere de lo previsto o cambia el horizonte.
+  const projected=this.preview,lastEnd=this.end;
+  if(rebuild||size>=this.end||this.winner!==null||projected[0].finished){
+   for(let i=0;i<2;i++){
+    const c=projected[i],events=c.events;
+    events.length=0;
+    Object.assign(c,this.pair[i],{events,impact:null})
+   }
+   this.end=this.confirmed
   }
-  for(const [i,c] of projected.entries()){
+  const prev=size?byte(this.other,size-1):63;
+  if(this.winner===null)for(let k=this.end;k<limit;k++){
+   const bits=k-size<this.hz*.16?prev:63;
+   this.history[k]=bits;this.end=k+1;
+   if(step(projected,k,bits)!==null)break
+  }
+  // Suavizar las correcciones visuales del contrario lejos del contacto.
+  // El piloto local y los cálculos de colisión mantienen su posición exacta.
+  const peer=projected[1-j],elapsed=ms-this.lastFrame;
+  this.lastFrame=ms;
+  if(this.winner!==null||elapsed>150||Math.abs(projected[j].s-peer.s)<6){
+   this.shift=this.lateral=0
+  }else{
+   if(rebuild){
+    this.shift=clamp(me.rival.s+(this.end-lastEnd)*peer.v/this.hz-peer.s,-2.8,2.8);
+    this.lateral=clamp(me.rival.offset-peer.offset,-1.7,1.7)
+   }
+   const decay=Math.exp(-Math.max(0,elapsed)/65);
+   this.shift=Math.abs(this.shift)>.005?this.shift*decay:0;
+   this.lateral=Math.abs(this.lateral)>.005?this.lateral*decay:0
+  }
+  for(let i=0;i<2;i++){
    const out=i===j?me:me.rival;
    const {events,impact}=out;
-   Object.assign(out,c,{events,impact})
+   Object.assign(out,projected[i],{events,impact})
+  }
+  if(this.shift||this.lateral){
+   me.rival.s+=this.shift;me.rival.frame=at(me.rival.s);
+   me.rival.offset=clamp(me.rival.offset+this.lateral,-me.rival.edge(),me.rival.edge())
   }
   return me
  }
