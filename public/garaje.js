@@ -1,5 +1,5 @@
-import {garage,circuits} from './catalogo.js';
-import {mapShape,routes} from './fisica.js';
+import {garage,circuits} from './catalogo.js?v=7';
+import {mapShape,routes} from './fisica.js?v=7';
 
 const $=id=>document.getElementById(id);
 const shapes=circuits.map((_,i)=>mapShape(i));

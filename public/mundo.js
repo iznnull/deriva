@@ -1,7 +1,7 @@
-import {skies,horizon,landscape} from './paisajes.js';
-import {circuits} from './catalogo.js';
+import {skies,horizon,landscape} from './paisajes.js?v=7';
+import {circuits} from './catalogo.js?v=7';
 import * as T from './motor.js';
-import {circuit,at,side,L,PI,TAU,HALF,clamp} from './fisica.js';
+import {circuit,at,side,L,PI,TAU,HALF,clamp} from './fisica.js?v=7';
 import {Batch,matte,plain,surface,dark,plane} from './malla.js';
 let seed=6248;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}

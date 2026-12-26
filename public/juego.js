@@ -1,9 +1,9 @@
-import {multijugador} from './sala.js?v=6';
-import {Duelo} from './duelo.js';
-import {selector} from './garaje.js';
-import {garage,circuits} from './catalogo.js';
-import {Car,selectTrack,clamp,L} from './fisica.js';
-import {display} from './vista.js?v=6';
+import {multijugador} from './sala.js?v=7';
+import {Duelo} from './duelo.js?v=7';
+import {selector} from './garaje.js?v=7';
+import {garage,circuits} from './catalogo.js?v=7';
+import {Car,selectTrack,clamp,L} from './fisica.js?v=7';
+import {display} from './vista.js?v=7';
 import {sonido} from './audio.js';
 const $=id=>document.getElementById(id),stage=$('stage'),road=$('road'),sound=sonido();
 const fmt=new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0});
@@ -313,6 +313,11 @@ function write(id,text){const el=$(id);if(el.textContent!==text)el.textContent=t
 function status(){
  const c=car,revSpeed=43*c.v/c.spec.max;
  write('speed',String(Math.round(c.v*3.6)));
+ const badge=$('draft'),active=c.draft>.06;
+ if(badge.hidden===active){
+  badge.hidden=!active;badge.parentElement.classList.toggle('drafting',active)
+ }
+ if(active)badge.style.setProperty('--charge',c.draft.toFixed(2));
  const up=[11,20,28,36,43],low=[0,8,17,25,33];
  if(gear<4&&revSpeed>=up[gear])gear++;
  if(gear>0&&revSpeed<=low[gear])gear--;

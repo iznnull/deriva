@@ -1,10 +1,10 @@
 import {sparks} from './chispas.js';
-import {software} from './ligero.js';
+import {software} from './ligero.js?v=7';
 import * as T from './motor.js';
-import {coast} from './mundo.js';
-import {coupe} from './coche.js';
+import {coast} from './mundo.js?v=7';
+import {coupe} from './coche.js?v=7';
 import {surface,matte,plain} from './malla.js';
-import {circuit,at,side,clamp,lerp,PI,delta,approach} from './fisica.js';
+import {circuit,at,side,clamp,lerp,PI,delta,approach} from './fisica.js?v=7';
 function trails(scene){
  // Anillos de partículas y marcas. La memoria se mantiene constante durante la sesión.
  let smoke=surface(96,96,g=>{
@@ -110,7 +110,7 @@ export function display(canvas){
   camera.position.set(position.x-reach*ax+rattle,back.h+2.42+(c.rival?.46:0)+.32*vel+rattle,position.z-reach*az);
   target.set(position.x+ax*10.4,position.y+.22+10.4*p.slope,position.z+az*10.4);
   camera.lookAt(target);camera.rotateZ(c.roll*.24+rattle*.16);
-  camera.fov=52+vel*6+Math.abs(c.slip)*2+Math.max(0,1.56-camera.aspect)*12;
+  camera.fov=52+vel*6+5.4*c.draft+Math.abs(c.slip)*2+Math.max(0,1.56-camera.aspect)*12;
   camera.updateProjectionMatrix();
   const ai=c.rival;
   if(ai&&rival&&rival.id!==ai.id){scene.remove(rival.car);dispose(rival.car);rival=null}

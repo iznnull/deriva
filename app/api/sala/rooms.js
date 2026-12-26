@@ -20,11 +20,14 @@ export async function handle(request,db){
  const j=1-i,bit=1<<i,now=Date.now();
  const q=(sql,...args)=>db.prepare(sql).bind(...args);
  const response=r=>r?json({...r,now}):gone();
- const validCar=int(car,3)&&int(assist,100);
+ // No mezclar versiones de la física dentro de una misma carrera.
+ const rules=packet.rules===7?7:0,lastCar=rules===7?4:3;
+ const validCar=int(car,lastCar)&&int(assist,100);
  const hz=packet.hz===60?60:30;
  if(op==='inspect'){
-  const r=await q('SELECT track,car0,k1 IS NOT NULL AS taken,k1=? AS mine FROM rooms WHERE id=? AND expires>? AND closed=0',key,id,now).first();
+  const r=await q('SELECT track,car0,rules,k1 IS NOT NULL AS taken,k1=? AS mine FROM rooms WHERE id=? AND expires>? AND closed=0',key,id,now).first();
   if(!r)return gone();
+  if((r.rules||0)!==rules)return error('Las versiones del juego no coinciden. Actualizad la página y cread otra sala.',409);
   if(r.taken&&!r.mine)return full();
   return response(r)
  }
@@ -32,16 +35,16 @@ export async function handle(request,db){
   if(i!==0||!validCar||!int(track,3))return error('Selección no válida.');
   await db.batch([
    q('DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE expires<? ORDER BY expires LIMIT 50)',now),
-   q('INSERT OR IGNORE INTO rooms (id,track,expires,k0,car0,a0,seen0,hz,direct) VALUES (?,?,?,?,?,?,?,?,0)',id,track,now+ttl,key,car,assist,now,hz)
+   q('INSERT OR IGNORE INTO rooms (id,track,expires,k0,car0,a0,seen0,hz,direct,rules) VALUES (?,?,?,?,?,?,?,?,0,?)',id,track,now+ttl,key,car,assist,now,hz,rules)
   ])
  }else if(op==='join'){
   if(i!==1||!validCar)return error('Coche no válido.');
-  const result=await q('UPDATE rooms SET k1=?, car1=?, a1=?, seen1=?, expires=? WHERE id=? AND k0<>? AND k1 IS NULL AND expires>? AND closed=0 AND coalesce(hz,30)<=? RETURNING '+fields,key,car,assist,now,now+ttl,id,key,now,hz).first();
+  const result=await q('UPDATE rooms SET k1=?, car1=?, a1=?, seen1=?, expires=? WHERE id=? AND k0<>? AND k1 IS NULL AND expires>? AND closed=0 AND coalesce(hz,30)<=? AND coalesce(rules,0)=? RETURNING '+fields,key,car,assist,now,now+ttl,id,key,now,hz,rules).first();
   if(result)return response(result)
  }
  // Los índices de columna solo pueden ser 0 o 1. Cada reintento conserva
  // los controles ya confirmados. Un paquete antiguo no modifica otra vuelta.
- const filter=' WHERE id=? AND k'+i+'=? AND expires>? AND closed=0 AND seen'+i+'>=0';
+ const filter=' WHERE id=? AND k'+i+'=? AND expires>? AND closed=0 AND seen'+i+'>=0 AND coalesce(rules,0)='+rules;
  const auth=[id,key,now];
  const read='SELECT '+fields+',length(t'+i+') AS ack,substr(t'+j+',?+1) AS remote FROM rooms'+filter;
  if(op==='leave'){
@@ -58,8 +61,8 @@ export async function handle(request,db){
  switch(op){
   case 'create':case 'join':case 'sync':break;
   case 'pick':
-   if(!int(car,3)&&!int(track,3))return error('Selección no válida.');
-   if(int(car,3)){set+=',car'+i+'=?';args.push(car)}
+   if(!int(car,lastCar)&&!int(track,3))return error('Selección no válida.');
+   if(int(car,lastCar)){set+=',car'+i+'=?';args.push(car)}
    // Un nuevo trazado exige que ambos vuelvan a confirmar la salida.
    if(int(track,3)){
     set+=',track=?,ready=CASE WHEN track=? THEN ready ELSE 0 END,direct=CASE WHEN track=? THEN direct ELSE 0 END';
@@ -74,7 +77,7 @@ export async function handle(request,db){
    args.push(now+ttl,bit,3-bit,packet.direct===true?bit:0,bit,now+3750);
    guard=' AND start=0 AND k1 IS NOT NULL';
    if(hz===60){
-    if(!int(track,3)||!int(car,3))return error('Confirma el coche y el circuito.');
+    if(!int(track,3)||!int(car,lastCar))return error('Confirma el coche y el circuito.');
     guard+=' AND track='+track+' AND car'+i+'='+car
    }
    break;

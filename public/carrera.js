@@ -1,5 +1,5 @@
-import {Car,L,clamp,at} from './fisica.js';
-import {collide} from './choques.js';
+import {Car,L,clamp,at,draft} from './fisica.js?v=7';
+import {collide} from './choques.js?v=7';
 
 // Física a 120 Hz, con dos pasos por muestra en las nuevas salas.
 const dt=1/120;
@@ -18,6 +18,7 @@ function tick(pair,x,y,assist,steps){
  const [a,b]=pair;
  for(let sub=0;sub<steps;sub++){
   const s=a.s,r=b.s;
+  draft(a,b,dt);draft(b,a,dt);
   drive(a,x,assist[0]);drive(b,y,assist[1]);
   collide(a,b);
   if(a.s>=L||b.s>=L){

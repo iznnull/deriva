@@ -1,4 +1,4 @@
-import {garage,circuits} from './catalogo.js';
+import {garage,circuits} from './catalogo.js?v=7';
 // Coordenadas en metros. El eje z crece hacia el sur, los giros positivos van a la derecha.
 export const PI=Math.PI, TAU=2*PI, clamp=(x,a,b)=>Math.max(a,Math.min(x,b)), lerp=(a,b,f)=>a+(b-a)*f;
 export const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -60,11 +60,27 @@ export function at(s){
  return {x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),h:lerp(a.h,b.h,t),a:a.a+delta(b.a,a.a)*t,slope:lerp(a.slope,b.slope,t),scale:lerp(a.scale,b.scale,t),k:lerp(a.k,b.k,t)}
 }
 export function side(p,d,y=0){return [p.x-d*Math.sin(p.a),p.h+y,p.z+d*Math.cos(p.a)]}
+// Tomar las dos posiciones antes de integrar la física evita favorecer al primer piloto.
+// El rebufo sigue el carril del líder. Conserva el impulso al salir por un lado.
+export function draft(rear,front,dt){
+ const gap=front.s-rear.s,side=Math.abs(rear.offset-front.offset);
+ const aligned=clamp((3.45-side)/1.85,0,1);
+ const wake=gap>3.5&&gap<42&&rear.cool<=0&&front.v>13&&rear.v>9
+  ?aligned*clamp((42-gap)/17,0,1)*clamp((front.v-13)/12,0,1):0;
+ if(wake>.04){
+  rear.draft=approach(rear.draft,wake,4.7,dt);
+  rear.surge=.9*rear.draft
+ }else{
+  rear.surge=Math.max(0,rear.surge-dt);
+  if(!rear.surge)rear.draft=approach(rear.draft,0,4.4,dt)
+ }
+ if(rear.draft<.001)rear.draft=0
+}
 export class Car{
  constructor(id=0){
   this.id=id;this.spec=garage[id];
   this.halfWidth=1.055*this.spec.size[0];this.halfLength=2.27*this.spec.size[2];
-  Object.assign(this,{s:0,offset:0,v:0,dir:0,slip:0,slide:0,wheel:0,grip:1,braking:false,hold:0,
+  Object.assign(this,{s:0,offset:0,v:0,draft:0,surge:0,dir:0,slip:0,slide:0,wheel:0,grip:1,braking:false,hold:0,
    turn:0,roll:0,points:0,combo:0,comboTime:0,mult:1,drifting:false,saved:0,best:0,hits:0,
    elapsed:0,finished:false,camDir:0,frame:at(0),cool:0,kick:0,lastContact:-5,lastWall:-5,impact:null,since:-5,lap:0,events:[]})
  }
@@ -74,7 +90,7 @@ export class Car{
   return Math.min(LIMIT,HALF-this.halfWidth*Math.abs(Math.cos(angle))-this.halfLength*Math.abs(Math.sin(angle)))
  }
  crash(force,point,kind){
-  this.hits++;this.cool=.42;this.kick=Math.max(this.kick,force);
+  this.draft=this.surge=0;this.hits++;this.cool=.42;this.kick=Math.max(this.kick,force);
   this.combo=0;this.comboTime=0;this.saved=0;this.mult=1;
   this.drifting=false;this.boost=0;this.sliding=0;
   this.impact={force,point,kind,angle:this.frame.a,speed:this.v};
@@ -115,9 +131,11 @@ export class Car{
   this.turn=approach(this.turn,requested,opposite?15:10.8,dt);
   const speedBefore=this.v;
   const corner=Math.max(Math.abs(at(this.s+23).k),Math.abs(look.k),Math.abs(p.k));
-  const target=this.spec.max+pace-(14.4+Math.max(0,this.spec.max-43)*1.5)*clamp((corner-.004)*43,0,1)*assist-amount*2.7;
-  const accel=clamp((target-this.v)*1.1,-9,this.spec.power*throttle);
-  this.v=clamp(this.v+dt*(pulled?clamp((17-this.v)*2.1,-19,2.4):accel-sideways*2.6),0,this.spec.max);
+  if(pulled)this.draft=this.surge=0;
+  const rush=this.draft;
+  const target=this.spec.max+pace+29*rush-(14.4+Math.max(0,this.spec.max-43)*1.5)*clamp((corner-.004)*43,0,1)*assist-amount*2.7;
+  const accel=clamp((target-this.v)*(1.1+.68*rush),this.v>this.spec.max?-11:-9,this.spec.power*throttle+18*rush);
+  this.v=clamp(this.v+dt*(pulled?clamp((17-this.v)*2.1,-19,2.4):accel-sideways*2.6),0,Math.max(this.v,this.spec.max+22*rush));
   this.roll=approach(this.roll,clamp(-this.turn*this.v*.0028,-.076,.076),7,dt);
   const ds=(speedBefore+this.v)*.5*dt*Math.cos(this.dir)/(p.scale*(1-p.k*this.offset));
   this.s+=ds;this.frame=at(this.s);

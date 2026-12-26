@@ -224,3 +224,14 @@ button:disabled{cursor:default;filter:saturate(.25);opacity:.69}
 #result .pair:has(#toRoom:not([hidden])){width:31rem}
 #netType{position:absolute;left:var(--pad);top:calc(var(--top) + 10rem);width:11.2rem;font:1.27rem Label;letter-spacing:.06em;text-align:center;text-transform:uppercase}
 
+
+#cars{grid-template-columns:repeat(5,minmax(0,1fr));gap:.83rem}
+#cars button{padding:.69rem .77rem}
+#cars b{font-size:2.08rem}
+#cars span{font-size:1.12rem;white-space:nowrap;letter-spacing:-.025em}
+#cars img{height:6.95rem}
+#draft{display:block;position:absolute;right:0;top:calc(100% + .61rem);padding:.26rem .79rem .4rem;transform:skewX(-11deg);color:#afffff;font:1.61rem/1 Fast;letter-spacing:.07em;background:#071834de;box-shadow:0 .2rem .8rem #03132777}
+#draft:before{content:'» ';color:#7bfffb}
+#draft:after{content:'';position:absolute;bottom:0;left:0;width:100%;height:.24rem;background:#5efbff;transform:scaleX(var(--charge));transform-origin:left}
+.velocity.drafting #speed{color:#8fffff;text-shadow:0 0 .72rem #19cdff,0 .17rem .24rem #030814}
+.velocity.drafting #rpm{background:linear-gradient(90deg,#57b5ff,#7cffff)}

@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0c1226">
 <title>Deriva · Costa Brava</title>
-<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=6">
+<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=7">
 </head><body>
 <svg width="0" height="0" style="position:fixed" aria-hidden="true"><defs>
 <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
@@ -80,7 +80,7 @@
  <div id="tag" hidden>IA</div>
  <div id="points"><span id="scoreBox"><b id="score">0</b> PTS</span><div id="combo" hidden><span id="gain"></span><b id="multi"></b><div class="meter"><div id="fill"></div></div></div>
  <div id="news"></div></div>
- <div class="velocity"><span id="speed">0</span> <b>km/h</b><div><i id="rpm"></i></div></div>
+ <div class="velocity"><span id="speed">0</span> <b>km/h</b><div><i id="rpm"></i></div><strong id="draft" hidden>REBUFO</strong></div>
  <button id="raceFull" class="icon" data-act="full" aria-label="Pantalla completa"><svg><use href="#full"/></svg></button>
  <button id="pauseBtn" class="icon" data-act="pause" aria-label="Pausa"><svg><use href="#pause"/></svg></button>
  <div id="steer" aria-label="Joystick de dirección"><div class="base"><div id="stick"></div></div></div>
@@ -108,7 +108,7 @@
   <h2>Cómo jugar</h2>
   <p>Online · Crea una sala y comparte su enlace. Tu rival elige coche y se une. Pulsad «Estoy listo» para salir.</p>
   <p>El coche acelera solo. Gira con el joystick y toca el freno de mano en curva. Suéltalo y contravolantea para enderezar.</p>
-  <p id="duelTip">1 contra 1 · Gana quien termine antes la vuelta. Un derrape limpio activa el turbo. Si chocas, lo pierdes.</p>
+  <p id="duelTip">1 contra 1 · Ponte detrás para coger rebufo y sal por un lado para adelantar. Un derrape limpio activa el turbo.</p>
   <p id="scoreTip">Libre · Enlaza derrapes para multiplicar hasta ×5. Deja que se vacíe la barra para guardar los puntos. Si chocas antes, pierdes el combo.</p>
   <small>Teclado · A / D o flechas para girar · Espacio para derrapar · P para pausar</small>
   <button class="race primary" data-act="back"><strong>Entendido</strong></button>
@@ -136,5 +136,5 @@
  <button class="icon" data-act="settings" aria-label="Ajustes"><svg><use href="#config"/></svg></button>
  <button class="icon" data-act="full" id="fullBtn" aria-label="Pantalla completa"><svg><use href="#full"/></svg><span id="fullText">Pantalla completa</span></button>
 </nav>
-</main><script type="module" src="juego.js?v=6"></script>
+</main><script type="module" src="juego.js?v=7"></script>
 </body></html>

@@ -1,7 +1,7 @@
-import {garage} from './catalogo.js';
+import {garage} from './catalogo.js?v=7';
 import * as T from './motor.js';
 import {Batch,matte,plain,surface,fadeSpot,plane} from './malla.js';
-import {side,PI} from './fisica.js';
+import {side,PI} from './fisica.js?v=7';
 const rubber=0x171629,ink=0x101326,silver=0xd2d8e6,orange=0xff830b;
 function wheel(sign,id){
  let b=new Batch(),d=sign;
@@ -10,18 +10,18 @@ function wheel(sign,id){
  b.pipe([d*.14,0,0],[d*.15,0,0],.262,.253,24,0xe5e7ee);
  b.pipe([d*.15,0,0],[d*.153,0,0],.231,.231,24,0x303141);
  b.pipe([d*.154,0,0],[d*.17,0,0],.068,.068,12,silver);
- const spokes=[6,10,5,7][id];
+ const spokes=[6,10,5,7,9][id];
  for(let i=0;i<spokes;i++){
   const t=i*PI*2/spokes;
-  b.pipe([d*.165,0,0],[d*.16,.244*Math.cos(t),.244*Math.sin(t)],.048,id===2?.055:.031,5,[0xfff9df,0xfffaeb,0xb6c1cf,0xffbd63][id])
+  b.pipe([d*.165,0,0],[d*.16,.244*Math.cos(t),.244*Math.sin(t)],.048,id===2?.055:.031,5,[0xfff9df,0xfffaeb,0xb6c1cf,0xffbd63,0xc0ff42][id])
  }
  b.pipe([d*.17,0,0],[d*.176,0,0],.038,.038,8,ink);
  return b.mesh(matte)
 }
 export function coupe(rival=false,id=0){
- const gt=id===0,hatch=id===1,v8=id===2,low=id===3;
+ const gt=id===0,hatch=id===1,v8=id===2,low=id===3,rayo=id===4;
  const size=garage[id].size;
- const pipes=hatch?[.69]:v8?[-.71,.71]:low?[-.125,.125]:[-.78,-.59];
+ const pipes=rayo?[-.82,-.615,.615,.82]:hatch?[.69]:v8?[-.71,.71]:low?[-.125,.125]:[-.78,-.59];
  const car=new T.Group(),chassis=new T.Group(),wheels=[];
  car.add(chassis);
  const paint=new Batch(),trim=new Batch(),light=new Batch(),shine=new Batch();
@@ -33,6 +33,9 @@ export function coupe(rival=false,id=0){
  }
  if(low){
   for(const a of sections){if(a[0]<-1.6)a[2]=.585}
+ }
+ if(rayo){
+  for(const a of sections){if(a[0]<-1.6)a[2]=.57;if(a[0]>.7)a[1]+=.04}
  }
  const band=[[-.075,.135],[-.013,.24],[0,.32],[.004,.565],[-.006,.671],[-.018,.71],[-.067,0],[-.145,.019]];
  function pts(sec,k,d){
@@ -51,7 +54,8 @@ export function coupe(rival=false,id=0){
  for(let sec of [sections[0],sections.at(-1)])for(let k=0;k<band.length-1;k++)paint.quad(pts(sec,k,1),pts(sec,k,-1),pts(sec,k+1,-1),pts(sec,k+1,1),k<2?0xcc6806:0xffb300);
  trim.box(0,.15,0,1.82,.14,4.35,ink);
  // Cristal, montantes y techo.
- const axle=hatch?[[-1,.84,.83],[-.17,.73,1.56],[1.45,.745,1.56],[2.125,.889,.934]]:
+ const axle=rayo?[[-1.385,.805,.838],[-.38,.648,1.173],[.27,.64,1.195],[1.51,.794,.949]]:
+ hatch?[[-1,.84,.83],[-.17,.73,1.56],[1.45,.745,1.56],[2.125,.889,.934]]:
  v8?[[-.87,.843,.85],[-.15,.735,1.315],[.69,.75,1.315],[1.58,.886,.964]]:
  low?[[-1.42,.854,.809],[-.27,.684,1.19],[.48,.67,1.196],[1.344,.802,.95]]:[
  [-.935,.802,.848],[-.17,.679,1.322],[.68,.66,1.343],[1.526,.84,.932]];
@@ -92,6 +96,14 @@ export function coupe(rival=false,id=0){
     trim.quad(arch(a,.36,1.069),arch(b,.36,1.069),arch(b,.408,1.075),arch(a,.408,1.075),ink);
     paint.quad(arch(a,.408,1.076),arch(b,.408,1.076),arch(b,.481,1.004),arch(a,.481,1.004),0xffbf0a)
    }
+  }
+  if(rayo){
+   trim.quad(pt(1.014,.29,-.25),pt(1.088,.295,.955),pt(1.097,.803,.985),pt(1.04,.63,.54),ink);
+   light.pipe(pt(1.036,.32,-.65),pt(1.092,.32,.73),.023,.022,5,0xcdff4d);
+   trim.pipe(pt(.469,.917,1.66),pt(.615,1.233,2.025),.066,.037,5,ink);
+   trim.box(d*1.059,1.217,2.03,.047,.227,.435,ink);
+   paint.box(d*1.086,1.27,2.03,.018,.036,.41,0xffcf0c);
+   trim.box(d*.915,.156,-2.015,.335,.078,.558,ink);
   }
   // Soportes, aletas y detalles del paragolpes.
   if(gt){
@@ -141,6 +153,14 @@ export function coupe(rival=false,id=0){
  trim.box(0,1.168,1.91,1.895,.05,.302,0x171a2b);
  trim.box(0,1.196,2.063,1.896,.018,.024,0x4d4a56);
  }
+ if(rayo){
+  trim.box(0,1.22,2.018,2.13,.052,.325,ink);
+  light.box(0,1.248,2.18,2.117,.021,.022,0xcaff44);
+  trim.box(0,.964,1.826,1.41,.054,.64,ink);
+  for(let i=0;i<5;i++)trim.box(0,.993,1.56+i*.117,1.33,.026,.065,0x424652);
+  trim.quad([-.26,1.18,-.38],[.26,1.18,-.38],[.26,1.204,.27],[-.26,1.204,.27],ink);
+  trim.box(0,.69,2.237,1.86,.307,.041,ink);
+ }
  if(gt||low)trim.box(0,.884,2.135,1.812,.055,.116,0x281e28);
  if(!hatch)trim.box(0,.681,2.209,1.85,low?.206:.255,.045,0x20182a);
  trim.box(0,.458,2.211,.84,.244,.041,0x8c4a0d);
@@ -163,6 +183,12 @@ export function coupe(rival=false,id=0){
     light.box(u,.678,2.248,.124,.227,.028,0x881b2e);
     shine.box(u,.678,2.267,.074,.201,.02,0xff2f26)
    }
+  }else if(rayo){
+   for(let j=0;j<3;j++){
+    const x=.34+j*.207;
+    shine.quad([d*x,.602,2.267],[d*(x+.104),.602,2.267],[d*(x+.195),.773,2.267],[d*(x+.086),.773,2.267],0xff1744)
+   }
+   shine.box(d*.464,.785,2.27,.923,.028,.018,0xff2648)
   }else if(low){
    shine.box(d*.438,.68,2.261,.88,.046,.024,0xff174b);
    shine.box(d*.706,.605,2.254,.34,.026,.02,0xff343e)
@@ -184,8 +210,8 @@ export function coupe(rival=false,id=0){
  });
  const plate=plane(license,.665,.198);plate.position.set(0,.45,2.25);chassis.add(plate);
  if(!gt&&!rival){
-  const tone=new T.Color([0xffc208,0xff2b21,0xecf5ff,0xa239ef][id]);
-  gloss.specular.setHex([0x634429,0x782521,0x526783,0x662273][id]);
+  const tone=new T.Color([0xffc208,0xff2b21,0xecf5ff,0xa239ef,0xaeff12][id]);
+  gloss.specular.setHex([0x634429,0x782521,0x526783,0x662273,0x569b54][id]);
   for(let i=0;i<paint.rgb.length;i+=3){
    const f=.24*paint.rgb[i]+1.19*paint.rgb[i+1];
    paint.rgb[i]=tone.r*f;paint.rgb[i+1]=tone.g*f;paint.rgb[i+2]=tone.b*f

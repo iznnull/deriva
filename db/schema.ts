@@ -5,7 +5,7 @@ export const rooms=sqliteTable('rooms',{
  a0:integer().notNull(),a1:integer(),
  seen0:integer().notNull(), seen1:integer().notNull().default(0),
  ready:integer().notNull().default(0),start:integer().notNull().default(0),
- hz:integer(),direct:integer(),signal0:text(),signal1:text(),
+ rules:integer(),hz:integer(),direct:integer(),signal0:text(),signal1:text(),
  round:integer().notNull().default(1),again:integer().notNull().default(0),
  t0:text().notNull().default(''), t1:text().notNull().default(''),
  finished:integer().notNull().default(0),winner:integer(),closed:integer().notNull().default(0)

@@ -1,4 +1,4 @@
-import {at,side,clamp,delta} from './fisica.js';
+import {at,side,clamp,delta} from './fisica.js?v=7';
 
 // Rectángulos orientados en el plano de la carretera. La carrocería puede
 // estar girada respecto a la velocidad en pleno derrape.
