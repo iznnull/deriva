@@ -1,11 +1,12 @@
 // Límites en m/s, aceleración en m/s² y escala de la carrocería.
+// Manejo (1–10) determina tanto el giro máximo como la rapidez de respuesta.
 export const garage=[
- {name:'Sol GT',style:'Equilibrado',color:'#ffca21',max:43,power:12.5,steer:1,slip:1,grip:3.85,pitch:1,size:[1,1,1]},
- {name:'Chispa RS',style:'Ágil',color:'#ff493d',max:40.5,power:15.5,steer:1.16,slip:.89,grip:4.7,pitch:1.14,size:[.935,1,.855]},
- {name:'Trueno V8',style:'Velocidad',color:'#e4eeff',max:49,power:11.2,steer:.96,slip:.97,grip:3.65,pitch:.73,size:[1.045,1,1.08]},
- {name:'Víbora R',style:'Derrape',color:'#ce78ff',max:45,power:13.6,steer:1.055,slip:1.21,grip:2.86,pitch:1.06,size:[1.045,1,.99]},
- {name:'Rayo X',style:'Extremo',color:'#b8ff29',max:60,power:17.5,steer:1.08,slip:1.02,grip:4.15,pitch:1.23,size:[1.08,.96,1.055]}
-];
+ {name:'Sol GT',style:'Equilibrado',color:'#ffca21',max:54,power:15.6,handling:8,slip:1,grip:4.65,pitch:1,size:[1,1,1]},
+ {name:'Chispa RS',style:'Ágil',color:'#ff493d',max:50,power:23,handling:10,slip:0.8,grip:6,pitch:1.14,size:[.935,1,.855]},
+ {name:'Trueno V8',style:'Velocidad',color:'#e4eeff',max:65,power:13.3,handling:7,slip:1.05,grip:3.35,pitch:.73,size:[1.045,1,1.08]},
+ {name:'Víbora R',style:'Derrape',color:'#ce78ff',max:58,power:18.5,handling:9,slip:1.32,grip:2.5,pitch:1.06,size:[1.045,1,.99]},
+ {name:'Rayo X',style:'Extremo',color:'#b8ff29',max:73,power:19.8,handling:6,slip:0.94,grip:4.1,pitch:1.23,size:[1.08,.96,1.055]}
+].map(g=>({...g,steer:.49+.083*g.handling,response:.2+.1*g.handling}));
 export const circuits=[
  {name:'Costa Brava',type:'Costas',detail:'Curvas enlazadas',fog:0xf8a59c},
  {name:'Tabernas',type:'Desierto',detail:'Muy revirado',fog:0xffc18b,

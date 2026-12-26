@@ -1,4 +1,4 @@
-import {garage,circuits} from './catalogo.js?v=9';
+import {garage,circuits} from './catalogo.js?v=10';
 // Coordenadas en metros. El eje z crece hacia el sur, los giros positivos van a la derecha.
 export const PI=Math.PI, TAU=2*PI, clamp=(x,a,b)=>Math.max(a,Math.min(x,b)), lerp=(a,b,f)=>a+(b-a)*f;
 export const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -117,7 +117,7 @@ export class Car{
   this.elapsed+=dt;
   const p=this.frame,look=at(this.s+this.v*.52+5);
   this.cool=Math.max(0,this.cool-dt);this.kick=approach(this.kick,0,9,dt);
-  this.wheel=approach(this.wheel,axis,axis===0?19:28,dt);
+  this.wheel=approach(this.wheel,axis,(axis===0?19:28)*this.spec.response,dt);
   const x=this.wheel,amount=Math.abs(x);
   if(brake&&!this.braking){this.hold=.245;this.event('pull');this.since=this.elapsed}
   this.braking=brake;this.hold=Math.max(0,this.hold-dt);
@@ -140,12 +140,15 @@ export class Car{
   const assistRate=(p.k*.34+look.k*.26)*this.v+correction;
   const steerRate=steering*this.spec.steer*radiusLock*(1-.18*sideways)+this.slip*.60;
   const requested=steerRate+assist*assistRate*(1-.6*amount)*(1-.3*sideways);
-  this.turn=approach(this.turn,requested,opposite?15:10.8,dt);
+  this.turn=approach(this.turn,requested,(opposite?15:10.8)*this.spec.response,dt);
   const speedBefore=this.v;
   const corner=Math.max(Math.abs(at(this.s+23).k),Math.abs(look.k),Math.abs(p.k));
   if(pulled)this.draftTime=this.draft=this.surge=0;
   const rush=this.draft;
-  const target=this.spec.max+pace+29*rush-(14.4+Math.max(0,this.spec.max-43)*1.5)*clamp((corner-.004)*43,0,1)*assist-amount*2.7;
+  // Los coches ágiles conservan más velocidad al enlazar curvas con ayuda.
+  const tight=clamp((corner-.004)*43,0,1);
+  const cornerLoss=(this.spec.max-33-3*(this.spec.handling-8))*1.5;
+  const target=this.spec.max+pace+29*rush-cornerLoss*tight*assist-amount*2.7;
   const accel=clamp((target-this.v)*(1.1+.68*rush),this.v>this.spec.max?-11:-9,this.spec.power*throttle+18*rush);
   this.v=clamp(this.v+dt*(pulled?clamp((17-this.v)*2.1,-19,2.4):accel-sideways*2.6),0,Math.max(this.v,this.spec.max+22*rush));
   this.roll=approach(this.roll,clamp(-this.turn*this.v*.0028,-.076,.076),7,dt);

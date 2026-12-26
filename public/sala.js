@@ -1,5 +1,6 @@
-import {Sala,token,enlace} from './red.js?v=9';
-import {garage,circuits} from './catalogo.js?v=9';
+import {stats} from './garaje.js?v=10';
+import {Sala,token,enlace} from './red.js?v=10';
+import {garage,circuits} from './catalogo.js?v=10';
 
 export function multijugador({prefs,change,selectMode,prepare,run,initSound,timeText}){
  const $=id=>document.getElementById(id);
@@ -7,6 +8,12 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
  const set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
  const show=(id,on)=>$(id).hidden=!on;
  const img=(id,n)=>{const src='coche'+n+'.webp';if($(id).getAttribute('src')!==src)$(id).src=src};
+ function showStats(id,index){
+  const el=$(id);
+  if(el.dataset.car===String(index))return;
+  el.dataset.car=String(index);
+  el.innerHTML=index===null?'':stats(garage[index])
+ }
  let approvedTrack=null,changedTrack=false;
  const cycles=Array.from(document.querySelectorAll('[data-pick]'));
  for(const button of cycles)button.onclick=()=>{
@@ -35,6 +42,7 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
   img('localPic',car);img('otherPic',r['car'+other]??0);
   set('localName',garage[car].name);
   set('otherName',solo?'Esperando rival':garage[r['car'+other]].name);
+  showStats('localStats',car);showStats('otherStats',solo?null:r['car'+other]);
   set('localState',mine?'Listo':pending?'Cambiando…':'En sala');
   set('otherState',solo?'Sin conectar':theirs?'Listo':'En sala');
   const message=solo?'Comparte el enlace para invitar al segundo piloto.':mine?'Esperando a que tu rival esté listo…':changedTrack?'Ha cambiado el circuito. Confirma la nueva pista.':theirs?'Tu rival está listo. Cambiar de pista requiere volver a confirmar.':'Elige coche y circuito. La salida requiere dos pilotos listos.';

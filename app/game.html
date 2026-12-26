@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0c1226">
 <title>Deriva · Costa Brava</title>
-<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=9">
+<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=10">
 </head><body>
 <svg width="0" height="0" style="position:fixed" aria-hidden="true"><defs>
 <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
@@ -60,9 +60,9 @@
   <header><svg><use href="#people"/></svg> 1 contra 1 online</header>
   <div class="trackCycle"><button type="button" class="cycle" data-pick="track" data-step="-1" aria-label="Circuito anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="raceTrack"></h2><button type="button" class="cycle" data-pick="track" data-step="1" aria-label="Circuito siguiente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
   <div class="lineup">
-   <div><small>Tú</small><div class="carCycle"><button type="button" class="cycle" data-pick="car" data-step="-1" aria-label="Coche anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><img id="localPic" alt=""><button type="button" class="cycle" data-pick="car" data-step="1" aria-label="Coche siguiente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div><b id="localName"></b><span id="localState"></span></div>
+   <div><small>Tú</small><div class="carCycle"><button type="button" class="cycle" data-pick="car" data-step="-1" aria-label="Coche anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><img id="localPic" alt=""><button type="button" class="cycle" data-pick="car" data-step="1" aria-label="Coche siguiente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div><b id="localName"></b><div class="specs" id="localStats"></div><span id="localState"></span></div>
    <em>VS</em>
-   <div id="otherSide"><small>Rival</small><img id="otherPic" alt=""><b id="otherName"></b><span id="otherState"></span></div>
+   <div id="otherSide"><small>Rival</small><img id="otherPic" alt=""><b id="otherName"></b><div class="specs" id="otherStats"></div><span id="otherState"></span></div>
   </div>
   <p id="roomNote" aria-live="polite"></p>
   <div id="inviteBtns"><button class="race primary" data-act="share"><strong>Compartir enlace</strong></button><button class="race alt" data-act="copyRoom"><strong id="linkLabel">Copiar enlace</strong></button></div>
@@ -136,5 +136,5 @@
  <button class="icon" data-act="settings" aria-label="Ajustes"><svg><use href="#config"/></svg></button>
  <button class="icon" data-act="full" id="fullBtn" aria-label="Pantalla completa"><svg><use href="#full"/></svg><span id="fullText">Pantalla completa</span></button>
 </nav>
-</main><script type="module" src="juego.js?v=9"></script>
+</main><script type="module" src="juego.js?v=10"></script>
 </body></html>

@@ -1,7 +1,7 @@
-import {garage} from './catalogo.js?v=9';
+import {garage} from './catalogo.js?v=10';
 import * as T from './motor.js';
 import {Batch,matte,plain,surface,fadeSpot,plane} from './malla.js';
-import {side,PI} from './fisica.js?v=9';
+import {side,PI} from './fisica.js?v=10';
 const rubber=0x171629,ink=0x101326,silver=0xd2d8e6,orange=0xff830b;
 function wheel(sign,id){
  let b=new Batch(),d=sign;

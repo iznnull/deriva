@@ -1,9 +1,9 @@
-import {multijugador} from './sala.js?v=9';
-import {Duelo} from './duelo.js?v=9';
-import {selector} from './garaje.js?v=9';
-import {garage,circuits} from './catalogo.js?v=9';
-import {Car,selectTrack,clamp,L} from './fisica.js?v=9';
-import {display} from './vista.js?v=9';
+import {multijugador} from './sala.js?v=10';
+import {Duelo} from './duelo.js?v=10';
+import {selector} from './garaje.js?v=10';
+import {garage,circuits} from './catalogo.js?v=10';
+import {Car,selectTrack,clamp,L} from './fisica.js?v=10';
+import {display} from './vista.js?v=10';
 import {sonido} from './audio.js';
 const $=id=>document.getElementById(id),stage=$('stage'),road=$('road'),sound=sonido();
 const fmt=new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0});
