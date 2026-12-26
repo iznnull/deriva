@@ -1,0 +1,115 @@
+// Coordenadas en metros. El eje z crece hacia el sur, los giros positivos van a la derecha.
+export const PI=Math.PI, TAU=2*PI, clamp=(x,a,b)=>Math.max(a,Math.min(x,b)), lerp=(a,b,f)=>a+(b-a)*f;
+export const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+export const approach=(x,y,n,dt)=>x+(y-x)*(1-Math.exp(-n*dt));
+export const HALF=8.5, LIMIT=HALF-1.08;
+const nodes=[[0,0],[84,-2],[149,-40],[202,-38],[273,5],[334,-11],[367,-63],[350,-117],[277,-148],[260,-190],[306,-251],[285,-318],[205,-352],[121,-316],[79,-254],[27,-247],[-51,-301],[-123,-305],[-184,-240],[-262,-235],[-319,-174],[-294,-117],[-199,-100],[-145,-23],[-88,0]];
+function chain(points,i){return points[(i+points.length)%points.length]}
+function makeRoute(){
+ let raw=[],length=0;
+ for(let i=0;i<nodes.length;i++){
+  const [a,b,c,d]=[-1,0,1,2].map(j=>chain(nodes,i+j));
+  for(let k=0;k<200;k++){
+   let t=k/200;
+   let [x,z]=[0,1].map(n=>b[n]+.5*t*(c[n]-a[n]+t*(2*a[n]-5*b[n]+4*c[n]-d[n]+t*(-a[n]+3*b[n]-3*c[n]+d[n]))));
+   let last=raw.at(-1);
+   if(last)length+=Math.hypot(x-last.x,z-last.z);
+   raw.push({x,z,length})
+  }
+ }
+ length+=Math.hypot(raw[0].x-raw.at(-1).x,raw[0].z-raw.at(-1).z);
+ raw.push({...raw[0],length});
+ const N=Math.round(length/12)*12,pts=[];let j=0;
+ for(let i=0;i<N;i++){
+  const s=i*length/N;while(raw[j+1].length<s)j++;
+  const a=raw[j],b=raw[j+1],f=(s-a.length)/(b.length-a.length);
+  pts.push({x:lerp(a.x,b.x,f),z:lerp(a.z,b.z,f)})
+ }
+ // Suavizar las uniones antes de calcular tangentes y curvatura.
+ const r=pts.map((_,i)=>{
+  let w=0,x=0,z=0;
+  for(let k=-38;k<=38;k++){const a=chain(pts,i+k),m=Math.exp(-k*k/355);w+=m;x+=a.x*m;z+=a.z*m}
+  x/=w;z/=w;
+  const h=7.8+(-z/330)*14+2.6*Math.sin(i/N*TAU*4+.4)+1.2*Math.sin(i/N*TAU*7);
+  return {x,z,h}
+ });
+ r.forEach((v,i)=>{const a=chain(r,i-1),b=chain(r,i+1);v.a=Math.atan2(b.z-a.z,b.x-a.x);v.slope=(b.h-a.h)/2;v.scale=Math.hypot(b.x-a.x,b.z-a.z)/2});
+ r.forEach((v,i)=>{v.k=delta(chain(r,i+2).a,chain(r,i-2).a)/(4*v.scale)});
+ return r
+}
+export const route=makeRoute(),L=route.length;
+export function at(s){
+ const i=Math.floor(s),t=s-i,n=(i%L+L)%L,a=route[n],b=route[(n+1)%L];
+ return {x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),h:lerp(a.h,b.h,t),a:a.a+delta(b.a,a.a)*t,slope:lerp(a.slope,b.slope,t),scale:lerp(a.scale,b.scale,t),k:lerp(a.k,b.k,t)}
+}
+export function side(p,d,y=0){return [p.x-d*Math.sin(p.a),p.h+y,p.z+d*Math.cos(p.a)]}
+export class Car{
+ constructor(challenge=false){
+  Object.assign(this,{s:0,offset:0,v:0,dir:0,slip:0,slide:0,wheel:0,grip:1,braking:false,hold:0,
+   turn:0,roll:0,points:0,combo:0,comboTime:0,mult:1,drifting:false,saved:0,best:0,hits:0,
+   elapsed:0,challenge,finished:false,camDir:0,frame:at(0),cool:0,kick:0,since:-5,lap:0,events:[]})
+ }
+ event(name,value=0){this.events.push({name,value})}
+ bank(){
+  if(this.combo>=1){const v=Math.round(this.combo);this.points+=v;this.best=Math.max(this.best,v);this.event('bank',v)}
+  this.combo=0;this.comboTime=0;this.mult=1;this.saved=0
+ }
+ step(dt,axis,brake,assist=.6){
+  if(this.finished)return;
+  this.elapsed+=dt;
+  const p=this.frame,look=at(this.s+this.v*.52+5);
+  this.cool=Math.max(0,this.cool-dt);this.kick=approach(this.kick,0,9,dt);
+  this.wheel=approach(this.wheel,axis,axis===0?19:28,dt);
+  const x=this.wheel,amount=Math.abs(x);
+  if(brake&&!this.braking){this.hold=.245;this.event('pull');this.since=this.elapsed}
+  this.braking=brake;this.hold=Math.max(0,this.hold-dt);
+  const pulled=brake||this.hold>0;
+  // El freno quita adherencia al eje trasero. El morro responde antes que la velocidad.
+  const initiate=pulled&&this.v>6.5&&amount>.085;
+  const loose=initiate?clamp((this.v-5)/8,0,1):0;
+  this.grip=approach(this.grip,1-.87*loose,initiate?13:3.85,dt);
+  const prev=this.slide;
+  if(initiate)this.slide=Math.sign(x);
+  const sideways=1-this.grip;
+  const opposite=prev*x<-.09;
+  const steering=clamp(x*(1.12-.12*amount),-1,1);
+  const oversteer=this.slide*sideways*(.41+.38*amount);
+  const wantedSlip=clamp(oversteer+.066*x*(this.v/26),-.86,.86);
+  this.slip=approach(this.slip,wantedSlip,opposite?11:initiate?10:6.4,dt);
+  // Giro de la trayectoria, con límite de aceleración lateral y pequeña ayuda de rumbo.
+  const radiusLock=clamp(1.34-.022*this.v,.70,1.05)*Math.min(1,this.v/8);
+  const correction=clamp(-this.dir*1.65-this.offset*.032,-.6,.6);
+  const assistRate=(p.k*.28+look.k*.24)*this.v+correction;
+  const steerRate=steering*radiusLock*(1-.18*sideways)+this.slip*.60;
+  const requested=steerRate+assist*assistRate*(1-.6*amount)*(1-.3*sideways);
+  this.turn=approach(this.turn,requested,opposite?15:10.8,dt);
+  const speedBefore=this.v;
+  const corner=Math.max(Math.abs(at(this.s+23).k),Math.abs(look.k),Math.abs(p.k));
+  const target=32-8.6*clamp((corner-.004)*43,0,1)*assist-amount*2.7;
+  const accel=clamp((target-this.v)*.84,-5.7,8.5);
+  this.v=clamp(this.v+dt*(pulled?clamp((14-this.v)*2.1,-15,2.4):accel-sideways*2.6),0,34);
+  this.roll=approach(this.roll,clamp(-this.turn*this.v*.0028,-.076,.076),7,dt);
+  const ds=(speedBefore+this.v)*.5*dt*Math.cos(this.dir)/(p.scale*(1-p.k*this.offset));
+  this.s+=ds;this.frame=at(this.s);
+  this.dir=clamp(this.dir+this.turn*dt-delta(this.frame.a,p.a),-1.03,1.03);
+  this.offset+=Math.sin(this.dir)*this.v*dt;
+  const edge=LIMIT-.53*Math.abs(Math.sin(this.dir+this.slip));
+  if(Math.abs(this.offset)>edge){
+   const sign=Math.sign(this.offset),impact=Math.max(0,this.dir*sign);
+   this.offset=edge*sign;
+   if(impact>.035&&this.cool<=0){
+    this.hits++;this.cool=.58;this.v*=.81-.26*impact;this.kick=Math.min(1,impact*2+.23);
+    this.event('hit',sign);this.combo=0;this.comboTime=0;this.saved=0;this.mult=1;
+   }
+   if(impact>0){this.dir=-sign*(.09+.18*impact);this.turn=-sign*.16;this.slip*=.46;this.grip=.78}
+  }
+  this.camDir=approach(this.camDir,this.dir*.58+this.slip*.18,5.7,dt);
+  this.drifting=Math.abs(this.slip)>.195&&this.v>9&&this.cool<=0&&Math.abs(this.offset)<LIMIT-.35;
+  if(this.drifting){
+   this.comboTime+=dt;this.mult=1+Math.min(4,Math.floor(this.comboTime/1.1));this.saved=2.35;
+   this.combo+=dt*this.v*(4+Math.abs(this.slip)*12)*this.mult
+  }else if(this.saved>0){this.saved-=dt;if(this.saved<=0)this.bank()}
+  if(Math.floor(this.s/L)>this.lap){this.lap++;this.event('lap',this.lap)}
+  if(this.challenge&&this.elapsed>=90-1e-8){this.bank();this.finished=true;this.event('finish')}
+ }
+}

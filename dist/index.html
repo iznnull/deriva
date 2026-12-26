@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c1226">
+<title>Deriva · Costa Brava</title>
+<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css">
+</head><body>
+<svg width="0" height="0" style="position:fixed" aria-hidden="true"><defs>
+<symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M6 4h12c0 8-2 12-6 12S6 12 6 4Zm0 2H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v4m-4 1h8"/></symbol>
+<symbol id="config" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-4"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 1 1 4.5 2.4Q12 13 12 14m0 3v.1"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12m8-12v12"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="drift" viewBox="0 0 36 34"><g transform="rotate(-13 18 11)" stroke-width="2.2"><path d="M5 19v-7l3-7q1-2 4-2h12q3 0 4 2l3 7v7Zm1-8h24m-22 4h4m12 0h4M8 19v2m20-2v2"/><path d="M8 25c-8 4 13 3 4 7m16-7c-8 4 9 3 1 7"/></g></symbol>
+</defs></svg>
+<main id="stage">
+<canvas id="road" aria-label="Circuito de Costa Brava"></canvas>
+<section id="home">
+ <div class="record"><svg><use href="#cup"/></svg><div>Mejor derrape<b id="record">0 PTS</b></div></div>
+ <div class="hero">
+  <h1>DERIVA<span>Costa Brava<svg viewBox="0 0 200 16" preserveAspectRatio="none"><path fill="currentColor" d="M0 13Q85 -5 200 5Q64 6 3 16Z"/></svg></span></h1>
+  <div class="modes">
+   <button class="race primary" data-act="free"><strong>Jugar</strong><i class="flag"></i></button>
+   <button class="race alt" data-act="timed"><svg><use href="#clock"/></svg><strong>Reto 90 s</strong></button>
+  </div>
+ </div>
+ <button class="how" data-act="guide"><svg><use href="#help"/></svg>Cómo jugar</button>
+</section>
+<section id="hud" hidden>
+ <div class="shade"></div>
+ <div class="route"><div id="lap"></div><svg id="map" viewBox="-365 -400 788 460"><defs><path id="path"/></defs><use href="#path" stroke="#13182c" stroke-width="33"/><use href="#path" stroke="#fff9ee" stroke-width="16"/><circle id="dot" r="29" fill="#ffca16" stroke="#131627" stroke-width="12"/></svg></div>
+ <div id="points"><b id="score">0</b> PTS<div id="combo" hidden><span id="gain"></span><b id="multi"></b><div class="meter"><div id="fill"></div></div></div>
+ <div id="news"></div></div>
+ <div class="velocity"><span id="speed">0</span> <b>km/h</b><div><i id="rpm"></i></div></div>
+ <button id="pauseBtn" class="icon" data-act="pause" aria-label="Pausa"><svg><use href="#pause"/></svg></button>
+ <div id="steer" aria-label="Joystick de dirección"><div class="base"><div id="stick"></div></div></div>
+ <div id="brake" role="button" aria-label="Freno de mano"><div class="pedal"><svg><use href="#drift"/></svg>Freno de mano</div></div>
+ <div id="flash"></div>
+</section>
+<section id="overlay" hidden>
+ <div id="paused" class="panel" hidden>
+  <h2>Pausa</h2><p id="stats"></p>
+  <button class="race primary" data-act="continue"><strong>Continuar</strong></button>
+  <div class="pair"><button data-act="restart">Reiniciar</button><button data-act="menu">Menú</button></div>
+  <button class="how" data-act="guide"><svg><use href="#help"/></svg>Cómo jugar</button>
+ </div>
+ <div id="result" class="panel" hidden>
+  <p id="resultTitle"></p><h2 id="finalScore"></h2>
+  <p id="bestTime"></p><p id="bestRun"></p>
+  <button class="race primary" data-act="restart"><strong>Otra partida</strong></button>
+  <button class="text" data-act="menu">Menú</button>
+ </div>
+ <div id="guide" class="panel" hidden>
+  <h2>Cómo jugar</h2>
+  <p>El coche acelera solo. Desliza el joystick a izquierda o derecha para girar.</p>
+  <p>Entra en la curva y toca el freno de mano. Suéltalo y gira al lado contrario para enderezar el coche.</p>
+  <p>Enlaza derrapes para multiplicar hasta ×5. Deja que se vacíe la barra para guardar los puntos. Si chocas antes, pierdes el combo.</p>
+  <small>Teclado · A / D o flechas para girar · Espacio para derrapar · P para pausar</small>
+  <button class="race primary" data-act="back"><strong>Entendido</strong></button>
+ </div>
+ <div id="settings" class="panel" hidden>
+  <h2>Ajustes</h2>
+  <label for="sense">Sensibilidad del joystick <output id="senseV"></output></label>
+  <div class="slider"><input id="sense" type="range" min="0" max="100" step="5"></div>
+  <label for="assist">Ayuda al giro <output id="assistV"></output></label>
+  <div class="slider"><input id="assist" type="range" min="0" max="100" step="5"></div>
+  <div class="pair"><button data-act="defaults">Restablecer</button><button data-act="back" class="ok">Listo</button></div>
+ </div>
+ <div id="loading" hidden>Preparando el circuito…</div>
+ <button class="icon" id="close" data-act="back" aria-label="Cerrar"><svg><use href="#cross"/></svg></button>
+</section>
+<nav id="actions">
+ <button class="icon" data-act="sound" id="sound" aria-label="Silenciar"><svg><use href="#audio"/></svg></button>
+ <button class="icon" data-act="settings" aria-label="Ajustes"><svg><use href="#config"/></svg></button>
+ <button class="icon" data-act="full" id="fullBtn" aria-label="Pantalla completa"><svg><use href="#full"/></svg></button>
+</nav>
+</main><script type="module" src="juego.js"></script>
+</body></html>
