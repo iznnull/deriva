@@ -1,4 +1,4 @@
-import {garage,circuits} from './catalogo.js?v=8';
+import {garage,circuits} from './catalogo.js?v=9';
 // Coordenadas en metros. El eje z crece hacia el sur, los giros positivos van a la derecha.
 export const PI=Math.PI, TAU=2*PI, clamp=(x,a,b)=>Math.max(a,Math.min(x,b)), lerp=(a,b,f)=>a+(b-a)*f;
 export const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));

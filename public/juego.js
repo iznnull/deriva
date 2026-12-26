@@ -1,9 +1,9 @@
-import {multijugador} from './sala.js?v=8';
-import {Duelo} from './duelo.js?v=8';
-import {selector} from './garaje.js?v=8';
-import {garage,circuits} from './catalogo.js?v=8';
-import {Car,selectTrack,clamp,L} from './fisica.js?v=8';
-import {display} from './vista.js?v=8';
+import {multijugador} from './sala.js?v=9';
+import {Duelo} from './duelo.js?v=9';
+import {selector} from './garaje.js?v=9';
+import {garage,circuits} from './catalogo.js?v=9';
+import {Car,selectTrack,clamp,L} from './fisica.js?v=9';
+import {display} from './vista.js?v=9';
 import {sonido} from './audio.js';
 const $=id=>document.getElementById(id),stage=$('stage'),road=$('road'),sound=sonido();
 const fmt=new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0});
@@ -11,14 +11,18 @@ const pts=n=>fmt.format(n);
 const defaults={sense:80,assist:60},prefs={...defaults,sound:true,record:0,wins:0,losses:0,vehicle:0,track:0,laps:[]};
 try{
  const old=JSON.parse(localStorage.getItem('deriva-costa:1')||'{}');
+ prefs.tabernasOriginal=old.tabernasOriginal??(old.tabernasLayout!==2?old.laps?.[1]:null);
  for(const key of Object.keys(prefs))if(typeof old[key]===typeof prefs[key])prefs[key]=old[key];
  prefs.laps=circuits.map((_,i)=>{
+  // Los tiempos del antiguo circuito de Tabernas no son comparables.
+  if(i===1&&old.tabernasLayout!==2)return 0;
   const t=old.laps?.[i]??(i===0?old.lapTime:0);
   return Number.isFinite(t)&&t>0?t:0
  });
  if(!Number.isInteger(prefs.vehicle)||!garage[prefs.vehicle])prefs.vehicle=0;
  if(!Number.isInteger(prefs.track)||!circuits[prefs.track])prefs.track=0
 }catch{}
+prefs.tabernasLayout=2;
 const picker=selector(prefs,save,timeText);
 let raceMode='duel',exitUntil=0;
 const online=()=>raceMode==='online'||raceMode==='guest';

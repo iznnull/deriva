@@ -1,6 +1,6 @@
-import {circuit} from './fisica.js?v=8';
-import {skies} from './paisajes.js?v=8';
-import {circuits} from './catalogo.js?v=8';
+import {circuit} from './fisica.js?v=9';
+import {skies} from './paisajes.js?v=9';
+import {circuits} from './catalogo.js?v=9';
 // Rasterizador para WebViews sin WebGL. Comparte las mallas, la cámara y la simulación.
 import * as T from './motor.js';
 const rgb=(r,g,b)=>0xff000000|r|(g<<8)|(b<<16);

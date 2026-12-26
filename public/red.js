@@ -1,5 +1,5 @@
 import {Directo} from './directo.js';
-import {Carrera} from './carrera.js?v=8';
+import {Carrera} from './carrera.js?v=9';
 
 export function token(){
  return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
@@ -16,7 +16,7 @@ export class Sala{
   this.record=[0,0];this.seat=1<<slot;this.peer=1-slot;
  }
  async send(op,extra={}){
-  const init={op,rules:8,hz:60,id:this.id,key:this.key,slot:this.slot,round:this.round,...extra};
+  const init={op,rules:9,hz:60,id:this.id,key:this.key,slot:this.slot,round:this.round,...extra};
   const t=performance.now();
   const response=await fetch('/api/sala',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
    body:JSON.stringify(init),signal:AbortSignal.timeout?.(4900),keepalive:op==='leave'});
