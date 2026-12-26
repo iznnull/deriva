@@ -1,10 +1,15 @@
+import {circuit} from './fisica.js';
+import {skies} from './paisajes.js';
+import {circuits} from './catalogo.js';
 // Rasterizador para WebViews sin WebGL. Comparte las mallas, la cámara y la simulación.
 import * as T from './motor.js';
 const rgb=(r,g,b)=>0xff000000|r|(g<<8)|(b<<16);
 const srgb=x=>Math.min(255,255*(x<.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055))|0;
 const sat=x=>Math.min(1,Math.max(0,x));
 function mix(a,b,x){const m=256*x|0,n=256-m;return rgb(((a&255)*n+(b&255)*m)>>8,(((a>>8)&255)*n+((b>>8)&255)*m)>>8,(((a>>16)&255)*n+((b>>16)&255)*m)>>8)}
-const fog=rgb(248,165,156);
+const color=v=>rgb(v>>16,(v>>8)&255,v&255);
+const palette=skies.map(sky=>sky.map(color));
+const mist=circuits.map(x=>color(x.fog));
 function pixels(t){
  if(t.pixels)return t.pixels;
  const {width:w,height:h}=t.image;
@@ -22,10 +27,10 @@ export function software(canvas){
  }
  function horizon(camera){
   const e=camera.matrixWorld.elements,hy=cy-fy*e[9]/e[5],lightX=(e[0]+e[2]*.32),lightZ=-(e[8]+e[10]*.32),sun=cx+fx*lightX/Math.max(.05,lightZ),sunY=hy-fy*.105,sr=fy*.055;
-  const c0=rgb(255,185,120),c1=rgb(255,116,123),c2=rgb(66,84,157),c3=rgb(11,57,99);
+  const [c0,c1,c2,c3,disc,floor]=palette[circuit];
   for(let y=0;y<H;y++){
    let t=(hy-y)/fy;
-   let c=t<0?mix(rgb(103,135,187),rgb(2,137,154),sat(-t*9)):t<.12?mix(c0,c1,t/.12):t<.35?mix(c1,c2,(t-.12)/.23):mix(c2,c3,sat((t-.35)*4));
+   let c=t<0?(circuit?floor:mix(rgb(103,135,187),floor,sat(-t*9))):t<.12?mix(c0,c1,t/.12):t<.35?mix(c1,c2,(t-.12)/.23):mix(c2,c3,sat((t-.35)*4));
    const b=y*W;out.fill(c,b,b+W);
    if(lightZ>.43&&sun> -W&&sun<2*W){
     const y2=(y-sunY)**2;
@@ -34,7 +39,7 @@ export function software(canvas){
     const end=Math.min(W,sun+radius)|0;
     for(let x=Math.max(0,sun-radius)|0;x<end;x++){
      const a=Math.abs(x-sun);
-     out[b+x]=a<r?0xffb7fbff:mix(c,0xff65d5ff,sat(1-a/radius)*(t>0?.66*sat(1-y2/(sr*sr*24)):.69))
+     out[b+x]=a<r?disc:mix(c,circuit?disc:0xff65d5ff,sat(1-a/radius)*(t>0?.66*sat(1-y2/(sr*sr*24)):.69))
     }
    }
   }
@@ -116,7 +121,7 @@ export function software(canvas){
    }
    let col=rgb(srgb(r),srgb(h),srgb(b0));
    let dist=(a.z+b.z+c.z)*.3333;
-   if(mat.fog&&dist>10)col=mix(col,fog,1-Math.exp(-.00003136*dist*dist));
+   if(mat.fog&&dist>10)col=mix(col,mist[circuit],1-Math.exp(-.00003136*dist*dist));
    if(!mask&&a.z>=.18&&b.z>=.18&&c.z>=.18){project(a);project(b);project(c);tri(a,b,c,col)}
    else if(a.z<.18)painted(a,b,c,col);else if(b.z<.18)painted(b,c,a,col);else painted(c,a,b,col)
   }

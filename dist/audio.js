@@ -64,8 +64,8 @@ export function sonido(){
  }
  function tick(c,rpm){
   if(!enabled||!ctx||!live)return;
-  const speed=c.v/43,slip=Math.min(1,Math.abs(c.slip)*1.75+(c.braking?.27:0))*Math.min(1,c.v*.12);
-  const hz=47+134*rpm;
+  const speed=c.v/c.spec.max,slip=Math.min(1,Math.abs(c.slip)*1.75+(c.braking?.27:0))*Math.min(1,c.v*.12);
+  const hz=(47+134*rpm)*c.spec.pitch;
   set(main.frequency,hz);set(bass.frequency,hz*.493);set(filter.frequency,210+rpm*420);
   set(motor.gain,c.braking?.081:.158);set(air.gain,.22*speed);set(wind.frequency,220+speed*315);
   set(rubber.gain,.36*slip+.32*c.kick);set(tire.frequency,1050+370*slip+245*speed);

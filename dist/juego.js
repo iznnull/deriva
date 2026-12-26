@@ -1,12 +1,25 @@
 import {Duelo} from './duelo.js';
-import {Car,route,clamp,L} from './fisica.js';
+import {selector} from './garaje.js';
+import {garage,circuits} from './catalogo.js';
+import {Car,selectTrack,clamp,L} from './fisica.js';
 import {display} from './vista.js';
 import {sonido} from './audio.js';
 const $=id=>document.getElementById(id),stage=$('stage'),road=$('road'),sound=sonido();
 const fmt=new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0});
 const pts=n=>fmt.format(n);
-const defaults={sense:80,assist:60},prefs={...defaults,sound:true,record:0,timed:0,wins:0,losses:0,lapTime:0};
-try{Object.assign(prefs,JSON.parse(localStorage.getItem('deriva-costa:1')||'{}'))}catch{}
+const defaults={sense:80,assist:60},prefs={...defaults,sound:true,record:0,wins:0,losses:0,vehicle:0,track:0,laps:[]};
+try{
+ const old=JSON.parse(localStorage.getItem('deriva-costa:1')||'{}');
+ for(const key of Object.keys(prefs))if(typeof old[key]===typeof prefs[key])prefs[key]=old[key];
+ prefs.laps=circuits.map((_,i)=>{
+  const t=old.laps?.[i]??(i===0?old.lapTime:0);
+  return Number.isFinite(t)&&t>0?t:0
+ });
+ if(!Number.isInteger(prefs.vehicle)||!garage[prefs.vehicle])prefs.vehicle=0;
+ if(!Number.isInteger(prefs.track)||!circuits[prefs.track])prefs.track=0
+}catch{}
+const picker=selector(prefs,save,timeText);
+let raceMode='duel';
 function save(){try{localStorage.setItem('deriva-costa:1',JSON.stringify(prefs))}catch{}}
 let state='home',lastPage='home',view,car=new Car(),W,H,portrait,scale,axis=0,pulling=false,pulse=0,pad=null,hand=null,origin=0,newsTime=0,clock=0,rest=0,drawClock=0;
 let gear=0,rotations=0,bright=false;
@@ -35,7 +48,7 @@ function layout(){
  stage.classList.toggle('narrow',W/H<2.1);
  stage.style.setProperty('--cover',Math.min(1,H/W*1.94)*W/1.94+'px');
  release();
- if(view){view.resize(W,H);if(state!=='home')view.draw(car,0)}
+ if(view){view.resize(W,H);if(state==='run')view.draw(car,0)}
 }
 function steering(e){
  // El punto neutro sigue al pulgar tras alcanzar el tope, sin recorrido muerto al volver.
@@ -94,10 +107,13 @@ async function wake(){
 }
 function change(page){
  release();state=page;
- $('home').hidden=!(page==='home'||(['settings','guide','loading','expand'].includes(page)&&lastPage==='home'));
- $('overlay').hidden=page==='home'||page==='run';
+ const behind=['settings','guide','expand'].includes(page)?lastPage:page;
+ $('home').hidden=behind!=='home';
+ $('garage').hidden=behind!=='garage';
+ if(page==='garage')picker.show(raceMode);
+ $('overlay').hidden=['home','garage','run'].includes(page);
  $('hud').hidden=page!=='run';
- $('actions').hidden=!['home','paused','result'].includes(page);
+ $('actions').hidden=!['home','paused','result','garage'].includes(page);
  $('close').hidden=!['settings','guide','expand'].includes(page);
  for(const id of ['paused','result','settings','guide','expand','loading'])$(id).hidden=page!==id;
  if(page==='paused')$('stats').textContent=car.rival?'1 CONTRA 1  ·  '+timeText(car.elapsed)+'  ·  '+distance(car):pts(car.points)+' PTS  ·  Mejor derrape '+pts(car.best)+' PTS';
@@ -110,15 +126,17 @@ function change(page){
 function build(){
  if(view)return;
  view=display(road);
- view.resize(W,H);
- view.draw(car,0)
+ view.resize(W,H)
 }
-function start(mode){
+function start(){
  sound.init();
  change('loading');
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(state!=='loading')return;
-  build();car=mode==='duel'?new Duelo():new Car(mode==='timed');
+  selectTrack(prefs.track);
+  picker.setMap();
+  car=raceMode==='duel'?new Duelo(prefs.vehicle):new Car(prefs.vehicle);
+  build();
   $('hud').classList.toggle('duel',!!car.rival);
   $('raceInfo').hidden=!car.rival;
   $('scoreBox').hidden=!!car.rival;
@@ -131,8 +149,9 @@ function start(mode){
 }
 function act(a){
  switch(a){
-  case 'duel':case 'free':case 'timed':start(a);break;
-  case 'restart':start(car.rival?'duel':car.challenge?'timed':'free');break;
+  case 'duel':case 'free':raceMode=a;change('garage');break;
+  case 'garage':change('garage');break;
+  case 'go':case 'restart':start();break;
   case 'pause':if(state==='run')change('paused');break;
   case 'continue':change('run');break;
   case 'menu':change('home');break;
@@ -198,7 +217,7 @@ window.addEventListener('keydown',e=>{
  const k=e.code;
  if(k==='Escape'||k==='KeyP'){
   if(e.repeat)return;
-  if(state==='run')act('pause');else if(state==='paused')act('continue');else if(['settings','guide','expand'].includes(state))act('back');
+  if(state==='garage'&&k==='Escape')act('menu');else if(state==='run')act('pause');else if(state==='paused')act('continue');else if(['settings','guide','expand'].includes(state))act('back');
   return
  }
  if(state!=='run'||!['KeyA','KeyD','ArrowLeft','ArrowRight','Space'].includes(k))return;
@@ -206,8 +225,6 @@ window.addEventListener('keydown',e=>{
  if(k==='Space')brake(true)
 });
 window.addEventListener('keyup',e=>{if(state==='run')advance(performance.now());keys.delete(e.code);if(e.code==='Space'&&hand===null)brake(false)});
-const path=route.filter((_,i)=>!(i%8)).map(p=>Math.round(p.x)+' '+Math.round(p.z)).join('L');
-$('path').setAttribute('d','M'+path+'Z');
 function message(text,color='var(--ivory)'){
  $('news').textContent=text;$('news').style.color=color;newsTime=car.elapsed+1.15
 }
@@ -223,15 +240,15 @@ function podium(){
  const won=car.winner==='player',draw=car.winner==='draw';
  if(won)prefs.wins++;else if(!draw)prefs.losses++;
  const complete=car.s>=L&&car.winner!=='ai';
- const best=complete&&(!prefs.lapTime||car.elapsed<prefs.lapTime);
- if(best)prefs.lapTime=car.elapsed;
+ const best=complete&&(!prefs.laps[prefs.track]||car.elapsed<prefs.laps[prefs.track]);
+ if(best)prefs.laps[prefs.track]=car.elapsed;
  save();
- write('resultTitle','1 CONTRA 1  ·  '+timeText(car.elapsed));
+ write('resultTitle',circuits[prefs.track].name+'  ·  '+timeText(car.elapsed));
  write('finalScore',won?'¡Victoria!':draw?'¡Empate!':'Gana la IA');
  const gap=Math.abs(car.s-car.rival.s);
  const margin=gap<1?'Menos de 1 m de diferencia':Math.round(gap)+' m de diferencia';
  write('bestTime',draw?'Los dos a la vez':margin+(best?'  ·  ¡Tu mejor vuelta!':''));
- write('bestRun','Tú '+prefs.wins+'  –  '+prefs.losses+' IA'+(prefs.lapTime?'   ·   Récord '+timeText(prefs.lapTime):''));
+ write('bestRun','Tú '+prefs.wins+'  –  '+prefs.losses+' IA'+(prefs.laps[prefs.track]?'   ·   Récord '+timeText(prefs.laps[prefs.track]):''));
  change('result')
 }
 function process(){
@@ -247,26 +264,17 @@ function process(){
   if(name==='contact')message(value>.45?'¡CHOQUE!':'¡CONTACTO!','#ffbc80');
   if(name==='rear')message('¡GOLPE POR DETRÁS!','#ffbc80');
   if(name==='lap'&&!car.rival)message('VUELTA '+(value+1));
-  if(name==='finish'){
-   const beat=car.points>prefs.timed;
-   if(beat){prefs.timed=car.points;save()}
-   $('resultTitle').textContent=beat?'¡Nuevo récord!':'Reto completado';
-   $('finalScore').textContent=pts(car.points)+' PTS';
-   $('bestTime').textContent='Récord en 90 s  ·  '+pts(prefs.timed)+' PTS';
-   $('bestRun').textContent='Mejor derrape  ·  '+pts(car.best)+' PTS';
-   change('result')
-  }
  }
  car.events.length=0
 }
 function write(id,text){const el=$(id);if(el.textContent!==text)el.textContent=text}
 function status(){
- let c=car,remaining=Math.max(0,Math.ceil(90-c.elapsed));
+ const c=car,revSpeed=43*c.v/c.spec.max;
  write('speed',String(Math.round(c.v*3.6)));
  const up=[11,20,28,36,43],low=[0,8,17,25,33];
- if(gear<4&&c.v>=up[gear])gear++;
- if(gear>0&&c.v<=low[gear])gear--;
- rotations=clamp((c.v-low[gear])/(up[gear]-low[gear])*.62+(gear?.38:.13)+Math.abs(c.slip)*.16,0,1);
+ if(gear<4&&revSpeed>=up[gear])gear++;
+ if(gear>0&&revSpeed<=low[gear])gear--;
+ rotations=clamp((revSpeed-low[gear])/(up[gear]-low[gear])*.62+(gear?.38:.13)+Math.abs(c.slip)*.16,0,1);
  $('rpm').style.transform='scaleX('+rotations+')';
  $('start').hidden=!c.rival||c.elapsed>.64;
  if(c.rival){
@@ -277,8 +285,7 @@ function status(){
   $('order').style.color=c.s>=ai.s?'var(--gold)':'#61efff';
   $('botDot').setAttribute('cx',ai.frame.x);$('botDot').setAttribute('cy',ai.frame.z);
   write('lap',Math.max(0,Math.ceil(L-c.s))+' m');
- }else write('lap',c.challenge?Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):'VUELTA '+(c.lap+1));
- $('lap').style.color=c.challenge&&remaining<=10?'#ffcd21':'';
+ }else write('lap','VUELTA '+(c.lap+1));
  $('dot').setAttribute('cx',c.frame.x);$('dot').setAttribute('cy',c.frame.z);
  write('score',pts(c.points));
  $('combo').hidden=c.combo<1;
@@ -315,4 +322,3 @@ function frame(){
  process();status();sound.tick(car,rotations);
 }
 refresh();layout();change('home');requestAnimationFrame(frame);
-setTimeout(()=>{if(state==='home')build()},650);

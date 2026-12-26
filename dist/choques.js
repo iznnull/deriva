@@ -2,14 +2,14 @@ import {at,side,clamp,delta} from './fisica.js';
 
 // Rectángulos orientados en el plano de la carretera. La carrocería puede
 // estar girada respecto a la velocidad en pleno derrape.
-const length=2.27,width=1.055;
+
 function body(car){
  const a=car.frame.a+car.dir+car.slip,cos=Math.cos(a),sin=Math.sin(a);
  const [x,y,z]=side(car.frame,car.offset,.54);
- return {x,y,z,cos,sin}
+ return {x,y,z,cos,sin,length:car.halfLength,width:car.halfWidth}
 }
 function radius(b,nx,nz){
- return length*Math.abs(nx*b.cos+nz*b.sin)+width*Math.abs(nz*b.cos-nx*b.sin)
+ return b.length*Math.abs(nx*b.cos+nz*b.sin)+b.width*Math.abs(nz*b.cos-nx*b.sin)
 }
 function overlap(a,b){
  const dx=b.x-a.x,dz=b.z-a.z;
@@ -44,7 +44,7 @@ function impulse(c,nx,nz,j,loss){
  const dir=clamp(delta(Math.atan2(z,x),c.frame.a),-1.03,1.03);
  // El chasis tarda un instante en seguir el rebote de las ruedas.
  c.slip=clamp(c.slip*.82+(c.dir-dir)*.55,-.84,.84);
- c.dir=dir;c.turn*=.53;c.v=clamp(Math.hypot(x,z)*loss,0,43)
+ c.dir=dir;c.turn*=.53;c.v=clamp(Math.hypot(x,z)*loss,0,c.spec.max)
 }
 export function collide(c,other){
  if(Math.abs(c.s-other.s)>9||Math.abs(c.offset-other.offset)>6)return;

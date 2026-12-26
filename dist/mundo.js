@@ -1,31 +1,38 @@
+import {skies,horizon,landscape} from './paisajes.js';
+import {circuits} from './catalogo.js';
 import * as T from './motor.js';
-import {route,at,side,L,PI,TAU,HALF,clamp} from './fisica.js';
+import {circuit,at,side,L,PI,TAU,HALF,clamp} from './fisica.js';
 import {Batch,matte,plain,surface,dark,plane} from './malla.js';
 let seed=6248;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const pick=a=>a[Math.floor(rand()*a.length)];
 const steel=0x94a3bc,ink=0x1e203c,coral=0xee4535,white=0xfff4d7,yellow=0xffcc18;
 function atmosphere(scene){
+ const colors=skies[circuit].map(hex=>new T.Color(hex).convertLinearToSRGB());
  const dome=new T.SphereGeometry(540,54,30);
  const sky=new T.Mesh(dome,new T.ShaderMaterial({
+  uniforms:{palette:{value:colors},zone:{value:circuit}},
   side:T.BackSide,depthWrite:false,
   vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`varying vec3 v;
+   uniform vec3 palette[6];
+   uniform int zone;
    float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(12.74,46.56)))*43758.54);}
    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
    void main(){
     vec3 n=normalize(v),sun=normalize(vec3(1.,.112,.32));
     float h=max(.0,n.y),t=distance(n,sun);
-    vec3 c=mix(vec3(1.,.708,.473),vec3(.997,.469,.478),smoothstep(.0,.125,h));
-    c=mix(c,vec3(.295,.323,.63),smoothstep(.085,.35,h));
-    c=mix(c,vec3(.036,.235,.429),smoothstep(.22,.62,h));
+    vec3 c=mix(palette[0],palette[1],smoothstep(.0,.125,h));
+    c=mix(c,palette[2],smoothstep(.085,.35,h));
+    c=mix(c,palette[3],smoothstep(.22,.62,h));
     vec2 uv=n.xz/(abs(n.y)+.045);uv=uv*vec2(.8,2.1);
     float cl=noise(uv)+.46*noise(uv*2.7)+.21*noise(uv*5.);
     float clouds=smoothstep(.94,1.18,cl)*smoothstep(.018,.075,h)*(1.-smoothstep(.32,.68,h));
-    c=mix(c,mix(vec3(1.,.69,.41),vec3(.98,.477,.59),smoothstep(.148,.32,h)),clouds*.82);
-    c+=vec3(.48,.27,.005)*exp(-t*5.);
-    c=mix(c,vec3(1.,.984,.70),1.-smoothstep(.054,.056,t));
-    gl_FragColor=vec4(c,1.);
+    vec3 cloudColor=zone==0?mix(vec3(1.,.69,.41),vec3(.98,.477,.59),smoothstep(.148,.32,h)):zone==3?vec3(.42,.24,.68):vec3(1.,.97,.91);
+    c=mix(c,cloudColor,clouds*(zone==3?.36:.78));
+    c+=(zone==3?vec3(.16,.18,.35):vec3(.48,.27,.005))*exp(-t*5.);
+    c=mix(c,palette[4],1.-smoothstep(.054,.056,t));
+    gl_FragColor=vec4(n.y<0.&&zone!=0?palette[5]:c,1.);
    }`
  }));sky.renderOrder=-5;sky.frustumCulled=false;scene.add(sky);
  const water=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShaderMaterial({
@@ -40,16 +47,17 @@ function atmosphere(scene){
   c+=vec3(.25,.22,.15)*smoothstep(.84,.9,a);
   gl_FragColor=vec4(c,1.);
  }`
- }));water.rotation.x=-PI/2;scene.add(water);
+ }));water.rotation.x=-PI/2;water.visible=circuit===0;scene.add(water);
  const b=new Batch();
- for(let i=0;i<148;i++){
+ if(circuit!==0)horizon(circuit,b,rand);
+ else for(let i=0;i<148;i++){
   const p=j=>{let a=j*TAU/148,r=387+Math.sin(j*4)*30,h=14+Math.cos(a*11)*11+Math.sin(a*7)*22+Math.sin(7.7*j)*9+42*(1-Math.sin(a))*.5;
    if(a>.09&&a<1.53)h*=.27;return [Math.cos(a)*r,h,Math.sin(a)*r]};
   const a=p(i),d=p(i+1),f=[a[0],-12,a[2]],e=[d[0],-12,d[2]];
   b.tri(a,f,e,0x765787);b.tri(e,d,a,i%2?0xa6708e:0x986582)
  }
  const mountains=b.mesh(plain.clone());mountains.material.fog=false;mountains.renderOrder=-3;scene.add(mountains);
- return (pos,t)=>{mountains.position.set(pos.x,0,pos.z);sky.position.copy(pos);water.material.uniforms.t.value=t}
+ return (pos,t)=>{mountains.position.set(pos.x,circuit?pos.y-8:0,pos.z);sky.position.copy(pos);water.material.uniforms.t.value=t}
 }
 function asphalt(){
  let tex=surface(768,1024,(g,w,h)=>{
@@ -60,7 +68,14 @@ function asphalt(){
    for(let y=0;y<h;y++){
     let i=4*(y*w+x);let grain=rand()*17-9+stripe+Math.sin(x*.17+y*.09)*2+Math.sin(y*.022)*2;
     let wear=clamp((edge-.018)*30,0,1);
-    raw.data[i]=48+grain+wear*10;raw.data[i+1]=48+grain+wear*10;raw.data[i+2]=73+grain+wear*10;raw.data[i+3]=255
+    raw.data[i]=48+grain+wear*10;raw.data[i+1]=48+grain+wear*10;raw.data[i+2]=73+grain+wear*10;raw.data[i+3]=255;
+    if(circuit===1){raw.data[i]+=19;raw.data[i+1]+=10;raw.data[i+2]-=6}
+    if(circuit===2){raw.data[i]+=15;raw.data[i+1]+=25;raw.data[i+2]+=25}
+    if(circuit===3){
+     const glow=Math.exp(-edge*16)*(.31+rand()*.41);
+     raw.data[i]=28+grain+(x>w*.5?145:22)*glow;raw.data[i+1]=24+grain+(x<w*.5?149:41)*glow;
+     raw.data[i+2]=55+grain+170*glow
+    }
    }
   }
   g.putImageData(raw,0,0);
@@ -69,8 +84,8 @@ function asphalt(){
   for(let x of [70,153,334,428,593,688]){
    let f=g.createLinearGradient(x-23,0,x+23,0);f.addColorStop(0,'#1b1b2f00');f.addColorStop(.5,'#1210262e');f.addColorStop(1,'#15132600');g.fillStyle=f;g.fillRect(x-23,0,46,h)
   }
-  for(let x of [33,w-38]){g.fillStyle='#ffecc9';g.fillRect(x,0,6,h)}
-  g.fillStyle='#fff5de';for(let a of [0,512])g.fillRect(w*.5-3,a,6,216)
+  for(let x of [33,w-38]){g.fillStyle=circuit===3?(x<40?'#43ddff':'#ff4499'):circuit===2?'#ffcd17':'#ffecc9';g.fillRect(x,0,6,h)}
+  g.fillStyle=circuit===1?'#ffdc62':circuit===2?'#ffd734':'#fff5de';for(let a of [0,512])g.fillRect(w*.5-3,a,6,216)
  });
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;return tex
 }
@@ -129,13 +144,18 @@ function buildTrack(scene){
    for(let sign of [-1,1]){
     let strip=(a,h,c,u,r,batch=b)=>batch.quad(side(p,sign*a,h),side(p,sign*c,u),side(q,sign*c,u),side(q,sign*a,h),r);
     const isBay=sign===1&&(i<530||i>1470),iTown=(i>65&&i<168||i>832&&i<990||i>1400&&i<1530||i>1745&&i<1860);
-    strip(7.98,.016,8.52,.04,i%4===0?white:coral,marked);
-    strip(8.5,0,10.45,-.04,0xb38b7d);
+    strip(7.98,.016,8.52,.04,i%4===0?(circuit===3?ink:white):[coral,ink,0x2368ed,sign>0?0xff2880:0x33e8ff][circuit],marked);
+    strip(8.5,0,10.45,-.04,[0xb38b7d,0xc5784e,0xd7e9ff,0x372944][circuit]);
     strip(8.71,.56,8.71,.88,0x7d859e);strip(8.71,.88,8.99,.91,0xf0cea2);
     strip(8.71,.53,8.94,.53,0x59627c);
     if(i%6===0){
      b.box(...side(p,sign*8.9,.45),.18,1.02,.16,ink,p.a);
      marked.box(...side(p,sign*8.76,.94),.18,.19,.15,sign>0?0xffbf21:0xf4eee2,p.a)
+    }
+    if(circuit!==0){
+     landscape(circuit,b,marked,i,p,q,sign,rand);
+     if(i%12===0&&Math.abs(p.k)>.009&&Math.sign(p.k)===-sign)curveSign(marked,p,i,-sign);
+     continue
     }
     const mountain=sign<0||!isBay;
     const wall=mountain&&!iTown;
@@ -170,26 +190,27 @@ function buildTrack(scene){
  }
  const start=new Batch();
  for(let d of [-1,1]){
-  start.box(...side(at(0),d*9,2.95),.83,6.1,.7,ink);
-  start.box(...side(at(0),d*9,3.75),.9,3,.78,yellow);
+  start.box(...side(at(0),d*9,3.35),.83,6.9,.7,ink);
+  start.box(...side(at(0),d*9,4.14),.9,3.78,.78,yellow);
  }
- start.box(...side(at(0),0,6.05),.86,1.7,18.9,ink);
- start.box(...side(at(0),0,5.25),.9,.13,18.9,yellow);
+ start.box(...side(at(0),0,6.82),.86,1.7,18.9,ink);
+ start.box(...side(at(0),0,6.02),.9,.13,18.9,yellow);
  for(let i=-16;i<16;i++)for(let j=0;j<3;j++){
   const u=i*.5,r=j*.5;
   start.quad(side(at(r),u,.018),side(at(r),u+.5,.018),side(at(r+.5),u+.5,.018),side(at(r+.5),u,.018),(i+j)%2?white:ink)
  }
  scene.add(start.mesh(plain));
  const logo=plane(surface(1024,112,(g,w,h)=>{
-  g.fillStyle='#17162e';g.fillRect(0,0,w,h);g.fillStyle='#ffcb24';g.font='italic 900 78px sans-serif';g.textAlign='center';g.fillText('DERIVA   /   COSTA BRAVA',w/2,85)
- }),13.4,1.42);logo.position.set(...side(at(-.48),0,6.05));logo.rotation.y=-PI/2;scene.add(logo);
+  g.fillStyle='#17162e';g.fillRect(0,0,w,h);g.fillStyle='#ffcb24';g.font='italic 900 78px sans-serif';g.textAlign='center';g.fillText('DERIVA   /   '+circuits[circuit].name.toUpperCase(),w/2,85)
+ }),13.4,1.42);logo.position.set(...side(at(-.48),0,6.82));logo.rotation.y=-PI/2-at(0).a;scene.add(logo);
  return chunks
 }
 export function coast(scene){
+ seed=6248+circuit*449;
  const sky=atmosphere(scene);
- scene.fog=new T.FogExp2(0xf8a59c,.0056);
- scene.add(new T.HemisphereLight(0xfff1ff,0xa795e7,1.94));
- const light=new T.DirectionalLight(0xffe0b3,2.14);light.position.set(6,7,3);scene.add(light);
+ scene.fog=new T.FogExp2(circuits[circuit].fog,.0056);
+ scene.add(new T.HemisphereLight([0xfff1ff,0xfff5df,0xe3f5ff,0xc7caff][circuit],[0xa795e7,0xf7a05f,0x8dabfc,0xda65fb][circuit],circuit===2?2.45:1.94));
+ const light=new T.DirectionalLight([0xffe0b3,0xffebcc,0xfff8ef,0xf4c6ff][circuit],circuit===3?1.32:2.14);light.position.set(6,7,3);scene.add(light);
  const chunks=buildTrack(scene);
  return (cam,c)=>{
   sky(cam.position,c.elapsed);const pos=c.s%L;

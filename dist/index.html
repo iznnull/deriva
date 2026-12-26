@@ -12,7 +12,6 @@
 <symbol id="config" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
 <symbol id="full" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
 <symbol id="reduce" viewBox="0 0 24 24"><path d="M4 10h6V4m4 0v6h6m0 4h-6v6m-4 0v-6H4"/></symbol>
-<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-4"/></symbol>
 <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 1 1 4.5 2.4Q12 13 12 14m0 3v.1"/></symbol>
 <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12m8-12v12"/></symbol>
 <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -27,10 +26,30 @@
   <div class="modes">
    <button class="race primary" data-act="duel"><strong>1 contra 1</strong><em>vs IA</em><i class="flag"></i></button>
    <button class="race alt" data-act="free"><svg><use href="#drift"/></svg><strong>Libre</strong></button>
-   <button class="race alt" data-act="timed"><svg><use href="#clock"/></svg><strong>Reto 90 s</strong></button>
   </div>
  </div>
  <button class="how" data-act="guide"><svg><use href="#help"/></svg>Cómo jugar</button>
+</section>
+<section id="garage" hidden aria-label="Garaje">
+ <div class="paddock">
+  <header>
+   <button class="icon" data-act="menu" aria-label="Volver al menú"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+   <h2>Garaje</h2><span id="modeName"></span>
+  </header>
+  <div class="shelf">
+   <h3 id="carLabel">Coche</h3>
+   <div id="cars" class="choices" role="group" aria-labelledby="carLabel"></div>
+  </div>
+  <div class="shelf">
+   <h3 id="trackLabel">Circuito</h3>
+   <div id="tracks" class="choices" role="group" aria-labelledby="trackLabel"></div>
+  </div>
+  <footer>
+   <svg id="profile" aria-hidden="true"><path id="shape"></path></svg>
+   <div class="details" aria-live="polite"><strong id="pick"></strong><span id="trackInfo"></span></div>
+   <button class="race primary" data-act="go"><strong>Salir a pista</strong><i class="flag"></i></button>
+  </footer>
+ </div>
 </section>
 <section id="hud" hidden>
  <div class="shade"></div>
@@ -51,21 +70,21 @@
  <div id="paused" class="panel" hidden>
   <h2>Pausa</h2><p id="stats"></p>
   <button class="race primary" data-act="continue"><strong>Continuar</strong></button>
-  <div class="pair"><button data-act="restart">Reiniciar</button><button data-act="menu">Menú</button></div>
+  <div class="pair"><button data-act="restart">Reiniciar</button><button data-act="garage">Garaje</button><button data-act="menu">Menú</button></div>
   <button class="how" data-act="guide"><svg><use href="#help"/></svg>Cómo jugar</button>
  </div>
  <div id="result" class="panel" hidden>
   <p id="resultTitle"></p><h2 id="finalScore"></h2>
   <p id="bestTime"></p><p id="bestRun"></p>
   <button class="race primary" data-act="restart"><strong>Otra partida</strong></button>
-  <button class="text" data-act="menu">Menú</button>
+  <div class="pair"><button data-act="garage">Garaje</button><button data-act="menu">Menú</button></div>
  </div>
  <div id="guide" class="panel" hidden>
   <h2>Cómo jugar</h2>
-  <p>El coche acelera solo. Desliza el joystick a izquierda o derecha para girar.</p>
+  <p>Elige modo, coche y circuito. El coche acelera solo. Desliza el joystick a izquierda o derecha para girar.</p>
   <p>Entra en la curva y toca el freno de mano. Suéltalo y gira al lado contrario para enderezar el coche.</p>
   <p id="duelTip">1 contra 1 · Gana quien termine antes la vuelta. Un derrape limpio activa el turbo. Si chocas, lo pierdes.</p>
-  <p id="scoreTip">Libre y reto · Enlaza derrapes para multiplicar hasta ×5. Deja que se vacíe la barra para guardar los puntos. Si chocas antes, pierdes el combo.</p>
+  <p id="scoreTip">Libre · Enlaza derrapes para multiplicar hasta ×5. Deja que se vacíe la barra para guardar los puntos. Si chocas antes, pierdes el combo.</p>
   <small>Teclado · A / D o flechas para girar · Espacio para derrapar · P para pausar</small>
   <button class="race primary" data-act="back"><strong>Entendido</strong></button>
  </div>

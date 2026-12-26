@@ -3,8 +3,8 @@ import {software} from './ligero.js';
 import * as T from './motor.js';
 import {coast} from './mundo.js';
 import {coupe} from './coche.js';
-import {surface} from './malla.js';
-import {at,side,clamp,lerp,PI,delta,approach} from './fisica.js';
+import {surface,matte,plain} from './malla.js';
+import {circuit,at,side,clamp,lerp,PI,delta,approach} from './fisica.js';
 function trails(scene){
  // Anillos de partículas y marcas. La memoria se mantiene constante durante la sesión.
  let smoke=surface(96,96,g=>{
@@ -33,7 +33,8 @@ function trails(scene){
   clock+=dt;const mark=[];
   for(let d of [-1,1]){
    const h=c.dir+c.slip;
-   let a=-1.38*Math.cos(h)-d*.933*Math.sin(h),b=-1.38*Math.sin(h)+d*.933*Math.cos(h);
+   const rear=-1.38*c.spec.size[2],track=d*.933*c.spec.size[0];
+   let a=rear*Math.cos(h)-track*Math.sin(h),b=rear*Math.sin(h)+track*Math.cos(h);
    const p=at(c.s+a/(c.frame.scale*(1-c.frame.k*c.offset)));
    mark.push(side(p,c.offset+b-.105,.041),side(p,c.offset+b+.105,.041));
    if(clock>=.035){
@@ -61,11 +62,32 @@ function trails(scene){
 export function display(canvas){
  const context=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
  const renderer=context?new T.WebGLRenderer({canvas,context,alpha:false,antialias:true}):software(canvas);
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1,.18,640);
- const weather=coast(scene),model=coupe(),marks=trails(scene),metal=sparks(scene);
- scene.add(model.car);
- const target=new T.Vector3(),position=new T.Vector3();
- let rival,skids;const label=new T.Vector3();
+ const camera=new T.PerspectiveCamera(56,1,.18,640);
+ const target=new T.Vector3(),position=new T.Vector3(),label=new T.Vector3();
+ let scene,weather,model,marks,metal,rival,skids,track=-1,vehicle=-1;
+ function dispose(root){
+  if(!root)return;
+  const materials=new Set();
+  root.traverse(obj=>{
+   if(obj.isMesh)obj.geometry.dispose();
+   if(obj.material&&obj.material!==matte&&obj.material!==plain)materials.add(obj.material)
+  });
+  for(const mat of materials){mat.map?.dispose();mat.dispose()}
+ }
+ function setup(id){
+  if(track!==circuit){
+   dispose(scene);scene=new T.Scene();weather=coast(scene);
+   marks=trails(scene);metal=sparks(scene);skids=null;rival=null;
+   track=circuit;vehicle=-1
+  }
+  if(vehicle!==id){
+   if(vehicle>=0){
+    scene.remove(model.car);dispose(model.car);
+    if(rival){scene.remove(rival.car);dispose(rival.car);rival=null}
+   }
+   model=coupe(false,id);scene.add(model.car);vehicle=id
+  }
+ }
  let w,h,quality=1,frames=0,total=0;
  function resize(width,height,sharp=1){
   w=width;h=height;
@@ -75,6 +97,7 @@ export function display(canvas){
   camera.updateProjectionMatrix();frames=total=0
  }
  function draw(c,dt){
+  setup(c.id);
   const p=c.frame,vel=c.v/38;
   const ahead=at(c.s+11+c.v*.21),orientation=p.a+c.camDir+clamp(delta(ahead.a,p.a)*.21,-.12,.12);
   const reach=6.38+(c.rival?.86:0)+.53*vel+.34*Math.abs(c.slip);
@@ -90,7 +113,7 @@ export function display(canvas){
   camera.fov=52+vel*6+Math.abs(c.slip)*2+Math.max(0,1.56-camera.aspect)*12;
   camera.updateProjectionMatrix();
   const ai=c.rival;
-  if(ai&&!rival){rival=coupe(true);scene.add(rival.car);skids=trails(scene)}
+  if(ai&&!rival){rival=coupe(true,c.id);scene.add(rival.car);skids??=trails(scene)}
   if(rival){
    rival.car.visible=!!ai&&ai.s>c.s-2.6&&ai.s<c.s+160;
    if(ai){rival.update(ai,dt);skids.update(ai,dt)}
@@ -112,5 +135,5 @@ export function display(canvas){
    else if(avg>=.0178||frames>210){frames=total=0}
   }
  }
- return {draw,resize:(w,h)=>resize(w,h,quality),tune,clear(){marks.clear();metal.clear();skids?.clear()}}
+ return {draw,resize:(w,h)=>resize(w,h,quality),tune,clear(){marks?.clear();metal?.clear();skids?.clear()}}
 }

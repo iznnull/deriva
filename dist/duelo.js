@@ -1,12 +1,12 @@
-import {Car,L,at,clamp,approach,delta} from './fisica.js';
+import {Car,circuit,L,at,clamp,approach,delta} from './fisica.js';
 
 import {collide} from './choques.js';
 
 // Una vuelta desde la parrilla. El rival usa los mismos neumáticos y motor.
 export class Duelo extends Car {
- constructor(){
-  super();
-  this.rival=new Car();
+ constructor(id=0){
+  super(id);
+  this.rival=new Car(id);
   this.offset=-2.15;this.rival.offset=2.15;
   this.boost=0;this.sliding=0;this.side=1;this.line=2.15;this.count=2.25;this.winner=null;
   this.event('count');this.phase=Math.random()*6.28;
@@ -22,17 +22,18 @@ export class Duelo extends Car {
    else if(Math.abs(ai.offset-this.offset)>1)this.side=Math.sign(ai.offset-this.offset)
   }
   if(Math.abs(gap)<5&&Math.abs(ai.offset-this.offset)>1)this.side=Math.sign(ai.offset-this.offset);
-  const avoid=clamp((gap<0?12+gap:22-gap)/10,0,1);
-  const pass=clamp(this.offset+this.side*3.72,-5.6,5.6);
+  const avoid=clamp((gap<0?10+gap:26-gap)/6,0,1);
+  const outside=clamp(this.offset+ai.v*.23*Math.sin(this.dir),-6,6);
+  const pass=this.side*clamp(Math.max(this.side*lane,this.side*outside+4.2),-5.8,5.8);
   lane+=(pass-lane)*avoid;
-  this.line=approach(this.line,lane,3.8,dt);
+  this.line=approach(this.line,lane,5.2,dt);
   const curving=delta(near.a,p.a)*ai.v/(6+ai.v*.14);
-  let steer=.89*curving-2.95*ai.dir+(this.line-ai.offset)*.094;
+  let steer=.89*curving-2.95*ai.dir+(this.line-ai.offset)*.12;
   const brake=Math.abs(near.k)>.022&&ai.v>30&&Math.abs(steer)>.38&&ai.elapsed-ai.since>1.8;
   // Modula el gas al liderar o perseguir, sin cambiar la posición ni el límite del motor.
-  const pace=-1.6+clamp(gap*.13,-3.3,2.7)+.96*Math.sin(ai.s*.034+this.phase)+
+  const pace=(circuit===1?-.3:-1.6)+clamp(gap*.13,circuit===1?-1.35:-3.3,2.7)+.96*Math.sin(ai.s*.034+this.phase)+
    (ai.elapsed<2.8?2.9:0);
-  ai.step(dt,clamp(steer,-1,1),brake,.64,pace);
+  ai.step(dt,clamp(steer/ai.spec.steer,-1,1),brake,.64,pace);
   ai.events.length=0
  }
  step(dt,axis,brake,assist=.6){
