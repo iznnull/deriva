@@ -1,4 +1,4 @@
-import {side,PI,TAU} from './fisica.js?v=7';
+import {side,PI,TAU} from './fisica.js?v=8';
 import {dark} from './malla.js';
 export const skies=[
  [0xffb978,0xff747b,0x42549d,0x0b3963,0xfffbb7,0x02899a],

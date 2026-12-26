@@ -1,6 +1,6 @@
-import {Car,circuit,L,at,clamp,approach,delta,draft} from './fisica.js?v=7';
+import {Car,circuit,L,at,clamp,approach,delta,draft} from './fisica.js?v=8';
 
-import {collide} from './choques.js?v=7';
+import {collide} from './choques.js?v=8';
 
 // Una vuelta desde la parrilla. El rival usa los mismos neumáticos y motor.
 export class Duelo extends Car {

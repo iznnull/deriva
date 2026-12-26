@@ -1,5 +1,5 @@
-import {Car,L,clamp,at,draft} from './fisica.js?v=7';
-import {collide} from './choques.js?v=7';
+import {Car,L,clamp,at,draft} from './fisica.js?v=8';
+import {collide} from './choques.js?v=8';
 
 // Física a 120 Hz, con dos pasos por muestra en las nuevas salas.
 const dt=1/120;

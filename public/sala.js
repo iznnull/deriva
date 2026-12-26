@@ -1,5 +1,5 @@
-import {Sala,token,enlace} from './red.js?v=7';
-import {garage,circuits} from './catalogo.js?v=7';
+import {Sala,token,enlace} from './red.js?v=8';
+import {garage,circuits} from './catalogo.js?v=8';
 
 export function multijugador({prefs,change,selectMode,prepare,run,initSound,timeText}){
  const $=id=>document.getElementById(id);

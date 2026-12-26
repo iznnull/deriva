@@ -1,10 +1,10 @@
 import {sparks} from './chispas.js';
-import {software} from './ligero.js?v=7';
+import {software} from './ligero.js?v=8';
 import * as T from './motor.js';
-import {coast} from './mundo.js?v=7';
-import {coupe} from './coche.js?v=7';
+import {coast} from './mundo.js?v=8';
+import {coupe} from './coche.js?v=8';
 import {surface,matte,plain} from './malla.js';
-import {circuit,at,side,clamp,lerp,PI,delta,approach} from './fisica.js?v=7';
+import {circuit,at,side,clamp,lerp,PI,delta,approach} from './fisica.js?v=8';
 function trails(scene){
  // Anillos de partículas y marcas. La memoria se mantiene constante durante la sesión.
  let smoke=surface(96,96,g=>{

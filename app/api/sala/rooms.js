@@ -21,7 +21,7 @@ export async function handle(request,db){
  const q=(sql,...args)=>db.prepare(sql).bind(...args);
  const response=r=>r?json({...r,now}):gone();
  // No mezclar versiones de la física dentro de una misma carrera.
- const rules=packet.rules===7?7:0,lastCar=rules===7?4:3;
+ const rules=packet.rules===8?8:packet.rules===7?7:0,lastCar=rules>=7?4:3;
  const validCar=int(car,lastCar)&&int(assist,100);
  const hz=packet.hz===60?60:30;
  if(op==='inspect'){
