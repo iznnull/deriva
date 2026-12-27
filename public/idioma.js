@@ -1,5 +1,9 @@
 // Original Spanish strings are also the fallback. Car and circuit names stay unchanged.
 const english={
+ "Reto diario":"Daily challenge","Histórico":"All time","Semana":"This week",
+ "Aceptar reto":"Take challenge","Compartir":"Share","Enlace del reto":"Challenge link",
+ "Retar a un amigo":"Challenge a friend","Guardar imagen":"Save image","Clasificación":"Leaderboard",
+ "Contamos partidas y aperturas de enlaces. Solo guardamos totales diarios en las estadísticas.":"We count plays and link opens. Only daily totals are stored in the stats.",
  "Idioma":"Language",
  "Mejor derrape":"Best drift",
  "1 contra 1":"1 vs 1",

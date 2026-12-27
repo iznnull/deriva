@@ -1,10 +1,20 @@
 <!doctype html>
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0c1226">
-<title>Deriva · Costa Brava</title>
-<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=14">
+<title>%%TITLE%%</title>
+<meta name="description" content="%%DESCRIPTION%%">
+<link rel="canonical" href="https://deriva-costa-brava.iznnull.chatgpt.site/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Deriva">
+<meta property="og:title" content="%%TITLE%%">
+<meta property="og:description" content="%%DESCRIPTION%%">
+<meta property="og:url" content="%%SHARE%%">
+<meta property="og:image" content="https://deriva-costa-brava.iznnull.chatgpt.site/costa.webp">
+<meta property="og:image:alt" content="Sol GT derrapando en la Costa Brava">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=15">
 </head><body>
 <svg width="0" height="0" style="position:fixed" aria-hidden="true"><defs>
 <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
@@ -33,6 +43,7 @@
    <button class="race alt" data-act="free"><svg><use href="#drift"/></svg><strong>Derrape</strong></button>
   </div>
  </div>
+ <button id="dailyBtn" data-act="daily"><svg><use href="#cup"/></svg><span><b>Reto diario</b><small id="dailyName"></small></span></button>
  <button class="how" data-act="guide"><svg><use href="#help"/></svg>Cómo jugar</button>
 </section>
 <section id="garage" hidden aria-label="Garaje">
@@ -123,16 +134,30 @@
     <img id="arcCar" alt="">
     <button id="reloadBoard" class="text" hidden>Reintentar</button>
    </div>
+   <div id="social" hidden><button id="sendGoal">Retar a un amigo</button><button id="saveCard">Guardar imagen</button></div>
+   <input id="challengeLink" readonly hidden aria-label="Enlace del reto">
    <div class="pair"><button data-act="restart" id="againArc"></button><button data-act="garage">Garaje</button><button data-act="menu">Menú</button></div>
   </div>
   <div class="leaderboard">
    <header><svg><use href="#cup"/></svg><h2>Top 10</h2><span id="rankTrack"></span></header>
+   <div class="seasons" role="group" aria-label="Clasificación"><button data-table="rows">Histórico</button><button data-table="weekly">Semana</button><button data-table="daily" hidden>Reto diario</button></div>
    <div class="place keys"><span>N.º</span><span>Piloto</span><span>Coche</span><span>Puntos</span></div>
    <ol id="ten"></ol>
   </div>
  </div>
 </section>
 <section id="overlay" hidden>
+ <div id="challenge" class="panel" hidden>
+  <div id="eventPoster"><img id="eventCar" alt=""></div>
+  <div class="eventInfo">
+   <div id="eventType"></div><h2 id="eventTrack"></h2>
+   <div id="eventModel"></div><strong id="eventGoal"></strong>
+   <p id="eventRules"></p>
+   <button class="race primary" data-act="accept"><strong>Aceptar reto</strong><i class="flag"></i></button>
+   <div class="pair"><button data-act="menu">Menú</button><button id="inviteEvent">Compartir</button></div>
+   <input id="eventLink" readonly hidden aria-label="Enlace del reto">
+  </div>
+ </div>
  <div id="problem" class="panel" hidden><h2>Sala online</h2><p id="reason"></p>
   <button class="race primary" data-act="menu"><strong>Volver al menú</strong></button>
  </div>
@@ -168,6 +193,7 @@
   <div class="slider"><input id="sense" type="range" min="0" max="100" step="5"></div>
   <label for="assist">Ayuda al giro <output id="assistV"></output></label>
   <div class="slider"><input id="assist" type="range" min="0" max="100" step="5"></div>
+  <small id="dataNote">Contamos partidas y aperturas de enlaces. Solo guardamos totales diarios en las estadísticas.</small>
   <div class="pair"><button data-act="defaults">Restablecer</button><button data-act="back" class="ok">Listo</button></div>
  </div>
  <div id="expand" class="panel" hidden>
@@ -186,5 +212,5 @@
  <button class="icon" data-act="settings" aria-label="Ajustes"><svg><use href="#config"/></svg></button>
  <button class="icon" data-act="full" id="fullBtn" aria-label="Pantalla completa"><svg><use href="#full"/></svg><span id="fullText">Pantalla completa</span></button>
 </nav>
-</main><script type="module" src="juego.js?v=14"></script>
+</main><script type="module" src="juego.js?v=15"></script>
 </body></html>

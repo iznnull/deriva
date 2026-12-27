@@ -1,5 +1,6 @@
-import {tr,en} from './idioma.js?v=14';
-import {stats} from './garaje.js?v=14';
+import {count} from './actividad.js';
+import {tr,en} from './idioma.js?v=15';
+import {stats} from './garaje.js?v=15';
 import {Sala,token,enlace} from './red.js?v=10';
 import {garage,circuits} from './catalogo.js?v=10';
 
@@ -79,7 +80,7 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
    prefs.track=r.track;prefs.vehicle=r['car'+room.slot];
    run(room.sim.car)
   }
-  if(event==='result')result(r);
+  if(event==='result'){count('metas');result(r)}
   if(event==='again'){
    if(r.again&4)set('bestTime',tr('Volviendo a la sala…'));
    else if(!(r.again&room.seat))set('bestTime',tr('Tu rival quiere la revancha'))
@@ -107,6 +108,7 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
   try{
    await current.open(action,prefs);
    if(current!==room)return;
+   if(action==='join')count('recibidas');
    history.replaceState({id:current.id,slot:current.slot,key:current.key},'','#sala='+current.id)
   }catch(e){if(current===room)problem(e.fatal?e.message:tr('No se pudo conectar. Comprueba tu conexión e inténtalo otra vez.'))}
  }
@@ -141,11 +143,11 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
  async function share(native){
   const url=enlace(code);
   if(native&&navigator.share){
-   try{await navigator.share({title:tr('Deriva · 1 contra 1'),text:en?'Race me at '+circuits[prefs.track].name+'!':'¿Echamos una carrera en '+circuits[prefs.track].name+'?',url});return}
+   try{await navigator.share({title:tr('Deriva · 1 contra 1'),text:en?'Race me at '+circuits[prefs.track].name+'!':'¿Echamos una carrera en '+circuits[prefs.track].name+'?',url});count('invitaciones');return}
    catch(e){if(e.name==='AbortError')return}
   }
   try{
-   await navigator.clipboard.writeText(url);
+   await navigator.clipboard.writeText(url);count('invitaciones');
    set('linkLabel',tr('¡Copiado!'));
    setTimeout(()=>set('linkLabel',tr('Copiar enlace')),2600)
   }catch{

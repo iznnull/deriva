@@ -1,10 +1,13 @@
-import {tr,en,pts,setupLanguage} from './idioma.js?v=14';
+import {calendario} from './calendario.js';
+import {started,opened,count} from './actividad.js';
+import {fromLink,dailyLabel,eventScreen} from './retos.js?v=15';
+import {tr,en,pts,setupLanguage} from './idioma.js?v=15';
 import {campaign,stages} from './historia.js?v=13';
 import {Vuelta} from './vuelta.js?v=11';
-import {arcade} from './arcade.js?v=14';
-import {multijugador} from './sala.js?v=14';
+import {arcade} from './arcade.js?v=15';
+import {multijugador} from './sala.js?v=15';
 import {Duelo} from './duelo.js?v=13';
-import {selector} from './garaje.js?v=14';
+import {selector} from './garaje.js?v=15';
 import {garage,circuits} from './catalogo.js?v=10';
 import {Car,selectTrack,clamp,L} from './fisica.js?v=10';
 import {display} from './vista.js?v=10';
@@ -30,6 +33,7 @@ prefs.scores=circuits.map((_,i)=>Number.isSafeInteger(prefs.scores?.[i])?prefs.s
 const board=arcade({prefs,save,pts,change,sound});
 const story=campaign();
 const picker=selector(prefs,save,timeText,story);
+let challenge=null;
 let raceMode='duel',exitUntil=0;
 const online=()=>raceMode==='online'||raceMode==='guest';
 const multi=multijugador({prefs,change,selectMode:mode=>raceMode=mode,prepare,run:c=>launch(c,true),initSound:()=>sound.init(),timeText});
@@ -93,6 +97,7 @@ take($('brake'),e=>{
  hand=e.pointerId;brake(true)
 },()=>{},e=>{if(e.pointerId===hand){hand=null;brake(keys.has('Space'))}});
 function refresh(){
+ dailyLabel();
  $('record').textContent=pts(prefs.record)+' PTS';
  $('sound').querySelector('use').setAttribute('href',prefs.sound?'#audio':'#mute');
  $('sound').setAttribute('aria-label',prefs.sound?tr('Silenciar'):tr('Activar sonido'));
@@ -125,15 +130,18 @@ function change(page){
  const behind=['settings','guide','expand'].includes(page)?lastPage:page;
  $('home').hidden=behind!=='home';
  $('garage').hidden=behind!=='garage';
- if(page==='garage')picker.show(raceMode);
+ if(page==='garage'){
+  clearChallenge();picker.show(raceMode)
+ }
+ if(page==='challenge')eventScreen(challenge);
  $('lobby').hidden=page!=='lobby';
  $('honor').hidden=page!=='honor';
  $('overlay').hidden=['home','garage','run','lobby','honor'].includes(page);
  $('hud').hidden=page!=='run';
- $('actions').hidden=!['home','paused','result','garage','lobby'].includes(page)||(online()&&page==='result');
+ $('actions').hidden=!['home','paused','result','garage','lobby','challenge'].includes(page)||(online()&&page==='result');
  document.querySelector('[data-act=settings]').hidden=page==='lobby';
  $('close').hidden=!['settings','guide','expand'].includes(page);
- for(const id of ['paused','result','problem','settings','guide','expand','loading'])$(id).hidden=page!==id;
+ for(const id of ['paused','result','challenge','problem','settings','guide','expand','loading'])$(id).hidden=page!==id;
  if(page==='paused')$('stats').textContent=car.rival?tr('HISTORIA · ')+circuits[car.stage].name+' · '+timeText(car.elapsed)+'  ·  '+distance(car):pts(car.points)+tr(' PTS  ·  Mejor derrape ')+pts(car.best)+' PTS';
  if(page==='result')$('result').classList.toggle('storyFinal',!online()&&car.stage===stages.length-1&&car.winner==='player');
  if(page==='home')refresh();
@@ -162,13 +170,14 @@ function refreshLanguage(){
  picker.translate();
  fullChange();
  if(state==='settings'&&(lastPage==='paused'||lastPage==='result')){
-  picker.setMap(car.opponent?car.stage:prefs.track);
+  picker.setMap(car.opponent?car.stage:challenge?.track??prefs.track);
   setGoal(car,false);
   if(lastPage==='result')renderPodium()
  }
 }
 function launch(c,network){
  car=c;exitUntil=0;
+ started(network?'online':car.rival?'historia':challenge?.day?'diario':challenge?'reto':'derrape');
  // La red sigue tomando muestras aunque el navegador retrase el renderizado.
  if(network)multi.room.beforeSend=now=>{
   if(state!=='run'||car!==c)return;
@@ -190,16 +199,25 @@ function launch(c,network){
  if(!car.rival)message(tr('VUELTA LANZADA · ¡A POR EL RÉCORD!'));
  view.draw(car,0);status();change('run')
 }
+function clearChallenge(){
+ if(challenge)$('openGame').href='https://deriva-costa-brava.iznnull.chatgpt.site/';
+ challenge=null;
+ if(location.search.includes('reto=')&&!location.hash.startsWith('#sala='))history.replaceState(null,'',location.pathname)
+}
+function challengePage(e){
+ challenge=e;raceMode='free';change('challenge')
+}
 function start(){
+ if(challenge?.day&&challenge.day!==calendario().day){challengePage(calendario());return}
  sound.init();
  change('loading');
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(state!=='loading')return;
-  const track=raceMode==='duel'?story.track:prefs.track;
+  const track=raceMode==='duel'?story.track:challenge?.track??prefs.track;
   if(raceMode==='duel'&&!story.unlocked(track)){change('garage');return}
   selectTrack(track);
   picker.setMap(track);
-  car=raceMode==='duel'?new Duelo(prefs.vehicle):new Vuelta(prefs.vehicle);
+  car=raceMode==='duel'?new Duelo(prefs.vehicle):new Vuelta(challenge?.car??prefs.vehicle);
   build();
   launch(car,false)
  }))
@@ -210,6 +228,8 @@ function act(a){
    raceMode=a;
    if(a==='duel')story.resume();
    change('garage');break;
+  case 'daily':challengePage(calendario());break;
+  case 'accept':start();break;
   case 'board':board.open();break;
   case 'garage':change('garage');break;
   case 'go':if(online())multi.open(raceMode==='online');else start();break;
@@ -227,7 +247,7 @@ function act(a){
    else exitUntil=performance.now()+2400;
    break;
   case 'continue':change('run');break;
-  case 'menu':multi.reset();raceMode='duel';change('home');break;
+  case 'menu':clearChallenge();multi.reset();raceMode='duel';change('home');break;
   case 'settings':case 'guide':lastPage=state;change(a);break;
   case 'back':change(lastPage);break;
   case 'sound':prefs.sound=!prefs.sound;refresh();if(prefs.sound)sound.init();save();break;
@@ -258,6 +278,7 @@ function offerBrowser(){
  }
  if(state==='run')change('paused');
  lastPage=state;
+ if(challenge)$('openGame').href=location.href;
  $('gameURL').hidden=true;write('copy',tr('Copiar enlace'));change('expand')
 }
 async function copyLink(){
@@ -300,7 +321,7 @@ window.addEventListener('keydown',e=>{
  }
  if(k==='Escape'||k==='KeyP'){
   if(e.repeat)return;
-  if(['garage','lobby','problem'].includes(state)&&k==='Escape')act('menu');else if(state==='run')act('pause');else if(state==='paused')act('continue');else if(['settings','guide','expand'].includes(state))act('back');
+  if(['garage','lobby','problem','challenge'].includes(state)&&k==='Escape')act('menu');else if(state==='run')act('pause');else if(state==='paused')act('continue');else if(['settings','guide','expand'].includes(state))act('back');
   return
  }
  if(state!=='run'||!['KeyA','KeyD','ArrowLeft','ArrowRight','Space'].includes(k))return;
@@ -348,7 +369,7 @@ function renderPodium(){
 function process(){
  for(const {name,value} of car.events){
   sound.event(name,value);
-  if(name==='goal'){podium();continue}
+  if(name==='goal'){count('metas');podium();continue}
   if(name==='boost')message(tr('¡TURBO!'),'#55efff');
   if(name==='bank'){
    if(value>prefs.record){prefs.record=value;save();if(!car.rival)message(tr('¡MEJOR DERRAPE!  +')+pts(value),'#ffdf39')}
@@ -357,7 +378,7 @@ function process(){
   if(name==='hit')message(value>.45?tr('¡IMPACTO!'):tr('¡ROCE!'),'#ffce94');
   if(name==='contact')message(value>.45?tr('¡CHOQUE!'):tr('¡CONTACTO!'),'#ffbc80');
   if(name==='rear')message(tr('¡GOLPE POR DETRÁS!'),'#ffbc80');
-  if(name==='finish')board.open(car);
+  if(name==='finish'){count('metas');board.open(car,challenge)}
  }
  car.events.length=0
 }
@@ -384,7 +405,7 @@ function status(){
   $('order').style.color=c.s>=ai.s?'var(--gold)':'#61efff';
   $('botDot').setAttribute('cx',ai.frame.x);$('botDot').setAttribute('cy',ai.frame.z);
   write('lap',Math.max(0,Math.ceil(L-c.s))+' m');
- }else write('lap',Math.max(0,Math.ceil(L-c.s))+tr(' m · META'));
+ }else write('lap',Math.max(0,Math.ceil(L-c.s))+(challenge?.goal?' m · '+pts(challenge.goal)+' PTS':tr(' m · META')));
  $('dot').setAttribute('cx',c.frame.x);$('dot').setAttribute('cy',c.frame.z);
  write('score',pts(c.points));
  $('combo').hidden=c.combo<1;
@@ -433,7 +454,16 @@ function frame(){
 }
 refresh();layout();change('home');requestAnimationFrame(frame);
 
-multi.invite();
+const initial=location.hash.startsWith('#sala=')?null:fromLink();
+opened(initial);
+if(initial)challengePage(initial);
+else multi.invite();
+function updateEvent(){
+ if(state==='home')dailyLabel();
+ if(state==='challenge'&&challenge?.day&&challenge.day!==calendario().day)challengePage(calendario())
+}
+setInterval(updateEvent,30000);
+window.addEventListener('focus',updateEvent);
 window.addEventListener('hashchange',()=>{
  if(location.hash.startsWith('#sala='))multi.invite();
  else if(online())act('menu')

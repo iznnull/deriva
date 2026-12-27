@@ -321,9 +321,51 @@ li.place.mine{background:var(--gold)}
 
 #langToggle{border-radius:3rem;padding:0 1.24rem;gap:.55rem;width:auto;font-size:1.55rem}
 #langToggle svg{color:var(--gold)}
-#home[hidden]~#actions #langToggle{display:none}
+#home[hidden]~#overlay:not(:has(#challenge:not([hidden])))~#actions #langToggle{display:none}
 .languages{display:flex;align-items:center;width:100%;gap:.42rem;font-size:1.7rem}
 .languages span{margin-right:auto}
 .languages button{min-height:4.15rem;min-width:9.6rem;border-radius:.72rem;border:1px solid #fff6;background:#0b1229ad;font-size:1.55rem}
 .languages button[aria-pressed=true]{color:var(--ink);background:var(--gold);border-color:var(--gold)}
 html:lang(en) .modes .primary{padding-left:4rem}
+
+/* Reto compartido y tablas de temporada. */
+#dailyBtn{position:absolute;bottom:var(--top);left:var(--x);gap:.88rem;text-align:left;background:#080e23d9;border:1px solid #ffcf2499;border-radius:.9rem;padding:.54rem 1.35rem}
+#dailyBtn svg{color:var(--gold);width:2.55rem;height:2.55rem}
+#dailyBtn span{display:grid;gap:.1rem}
+#dailyBtn b{font:2rem/1 Fast;color:var(--gold);text-transform:uppercase;letter-spacing:.04em}
+#dailyBtn small{font:1.35rem Label}
+#dataNote{max-width:31rem;color:#c4cce1;font-size:1.35rem}
+#settings{gap:.82rem}
+#challenge{width:min(90%,72rem);display:grid;grid-template-columns:1fr 1fr;gap:2.6rem;margin-top:3rem}
+#eventPoster{background:center/cover;display:grid;place-items:center;position:relative;isolation:isolate;border-radius:1.4rem;transform:skew(-6deg);overflow:hidden;height:23rem;box-shadow:0 .36rem var(--gold)}
+#eventPoster:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent,#090c26cc);z-index:-1}
+#eventCar{width:97%;transform:skew(6deg);filter:drop-shadow(.5rem 1rem .5rem #000b)}
+.eventInfo{display:grid;justify-items:center;gap:.58rem}
+#eventType{font:1.5rem Label;text-transform:uppercase;letter-spacing:.14em}
+#eventTrack{font-size:4.22rem;margin:0}
+#eventModel{font:2.42rem/1 Fast;text-transform:uppercase}
+#eventGoal{font:2.85rem Fast;color:var(--gold);text-transform:uppercase}
+#eventRules{font:1.55rem/1.26 Label;color:#d4def2;max-width:32rem}
+#challenge .race{padding-right:3rem;margin:.63rem 0 .84rem}
+#challenge .pair button{min-height:4.25rem}
+#eventLink,#challengeLink{pointer-events:auto;user-select:all;-webkit-user-select:all;background:white;font:1.45rem Label;padding:.5rem;height:3.3rem;max-width:30rem}
+#social,.seasons{display:flex;gap:.6rem;width:100%}
+.seasons{margin-top:.5rem}
+.seasons button,#social button{flex:1;background:#101933;border:1px solid #fff4;border-radius:.6rem;font:1.7rem Fast;text-transform:uppercase;min-height:3.62rem}
+.seasons [aria-pressed=true],#social #sendGoal{background:var(--gold);color:var(--ink)}
+#social{margin:.45rem 0 1.05rem}
+#social button{min-height:4.3rem;font-size:1.85rem}
+#honor.scored .signArea{height:13.05rem}
+#honor.scored #arcCar{height:8.7rem}
+#honor.scored #signatureText{font-size:3.85rem}
+#honor.scored #entry{gap:.6rem}
+#honor.scored #rankNote{font-size:1.37rem}
+#honor.scored #personal{font-size:1.35rem}
+#honor.scored #arcTitle{font-size:3.85rem}
+#honor.scored #total{font-size:4.95rem}
+#honor.scored:has(#challengeLink:not([hidden])) #arcCar{display:none}
+#honor.scored:has(#challengeLink:not([hidden])) .signArea{height:10.4rem}
+.leaderboard{padding:.86rem 1.18rem 1rem}
+.leaderboard h2{font-size:3.2rem}
+.place{height:2.55rem}
+#signedTrack{font-size:1.25rem;letter-spacing:.06em}

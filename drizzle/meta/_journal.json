@@ -29,6 +29,13 @@
       "when": 1798327500501,
       "tag": "0003_striped_nomad",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798366786192,
+      "tag": "0004_mysterious_the_order",
+      "breakpoints": true
     }
   ]
 }

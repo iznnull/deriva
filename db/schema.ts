@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
 export const rooms=sqliteTable('rooms',{
  id:text().primaryKey(), track:integer().notNull(), expires:integer().notNull(),
  k0:text().notNull(), k1:text(), car0:integer().notNull(), car1:integer(),
@@ -16,3 +16,17 @@ export const marcas=sqliteTable('marcas',{
  car:integer().notNull(), initials:text().notNull(), points:integer().notNull(),
  replay:text().notNull().unique()
 },t=>[index('marcas_pista').on(t.track,t.points)]);
+
+export const podios=sqliteTable('podios',{
+ id:integer().primaryKey({autoIncrement:true}), period:text().notNull(), track:integer().notNull(),
+ car:integer().notNull(), initials:text().notNull(), points:integer().notNull(), replay:text().notNull()
+},t=>[index('podios_top').on(t.period,t.track,t.points),uniqueIndex('podios_unico').on(t.period,t.replay)]);
+
+// Una fila agregada por día. La aplicación pública no expone consultas a esta tabla.
+const count=()=>integer().notNull().default(0);
+export const actividad=sqliteTable('actividad',{
+ fecha:text().primaryKey(), aperturas:count(), jugadores:count(), historia:count(), derrape:count(),
+ online:count(), diario:count(), reto:count(), metas:count(), repeticiones:count(),
+ invitaciones:count(), recibidas:count(), tarjetas:count(), llegadas_reto:count(), llegadas_sala:count(),
+ whatsapp:count(), instagram:count(), tiktok:count(), reddit:count(), linkedin:count(), youtube:count()
+});

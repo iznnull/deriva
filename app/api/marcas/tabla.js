@@ -1,3 +1,4 @@
+import {calendario} from '../../../public/calendario.js'
 import {replay} from '../../../public/vuelta.js'
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const invalid=()=>reply({error:'No se pudo validar la vuelta.'},400);
@@ -9,7 +10,14 @@ export async function marcas(req,db){
  const track=Number(t);
  const q=(sql,...args)=>db.prepare(sql).bind(...args);
  const top=q('SELECT id,initials,points,car FROM marcas WHERE track=?'+order,track);
- if(req.method==='GET')return reply({rows:(await top.all()).results});
+ const calendar=calendario();
+ const weekly='w'+calendar.week,daily='d'+calendar.day;
+ const table=period=>q('SELECT id,initials,points,car FROM podios WHERE period=? AND track=?'+order,period,track);
+ const queries=[top,table(weekly),table(daily)];
+ function result(lists){
+  return {rows:lists[0].results,weekly:lists[1].results,daily:lists[2].results,calendar}
+ }
+ if(req.method==='GET')return reply(result(await db.batch(queries)));
  if(!req.headers.get('Content-Type')?.startsWith('application/json')||req.headers.get('Sec-Fetch-Site')==='cross-site')return invalid();
  if(Number(req.headers.get('Content-Length'))>135000)return invalid();
  let data;
@@ -28,10 +36,19 @@ export async function marcas(req,db){
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(track+'-'+car+'-'+binary));
  const key=btoa(String.fromCharCode(...new Uint8Array(digest)));
  // En una sola transacción se resuelven empates, reintentos y altas simultáneas.
- const [, ,list,own]=await db.batch([
+ const writes=[
   q('INSERT OR IGNORE INTO marcas(track,car,initials,points,replay) VALUES(?,?,?,?,?)',track,car,initials,points,key),
-  q('DELETE FROM marcas WHERE track=? AND id NOT IN (SELECT id FROM marcas WHERE track=?'+order+')',track,track),
-  top,q('SELECT id FROM marcas WHERE replay=?',key)
- ]);
- return reply({rows:list.results,id:own.results[0]?.id??null,points})
+  q('DELETE FROM marcas WHERE track=? AND id NOT IN (SELECT id FROM marcas WHERE track=?'+order+')',track,track)
+ ];
+ const periods=[weekly];
+ if(track===calendar.track&&car===calendar.car)periods.push(daily);
+ for(const period of periods){
+  writes.push(q('INSERT OR IGNORE INTO podios(period,track,car,initials,points,replay) VALUES(?,?,?,?,?,?)',period,track,car,initials,points,key),
+   q('DELETE FROM podios WHERE period=? AND track=? AND id NOT IN (SELECT id FROM podios WHERE period=? AND track=?'+order+')',period,track,period,track))
+ }
+ writes.push(q("DELETE FROM podios WHERE period NOT IN (?,?) AND period < CASE WHEN period LIKE 'd%' THEN ? ELSE ? END",weekly,daily,daily,weekly));
+ const lists=await db.batch([...writes,...queries,q('SELECT id FROM marcas WHERE replay=?',key),q('SELECT period,id FROM podios WHERE replay=? AND period IN (?,?)',key,weekly,daily)]);
+ const id=lists.at(-2).results[0]?.id??null;
+ const ids=Object.fromEntries(lists.at(-1).results.map(row=>[row.period,row.id]));
+ return reply({...result(lists.slice(writes.length)),id,points,ids:{rows:id,weekly:ids[weekly],daily:ids[daily]}})
 }

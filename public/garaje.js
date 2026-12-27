@@ -1,4 +1,4 @@
-import {tr,decimal,en} from './idioma.js?v=14';
+import {tr,decimal,en} from './idioma.js?v=15';
 import {stages} from './historia.js?v=13';
 import {garage,circuits} from './catalogo.js?v=10';
 import {mapShape,routes} from './fisica.js?v=10';
