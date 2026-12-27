@@ -1,3 +1,4 @@
+import {stages} from './historia.js?v=13';
 import {garage,circuits} from './catalogo.js?v=10';
 import {mapShape,routes} from './fisica.js?v=10';
 
@@ -17,14 +18,16 @@ export function stats(g){
        +metric('Manejo',g.handling+'/10',g.handling/10)
 }
 
-export function selector(prefs,save,timeText){
+export function selector(prefs,save,timeText,story){
  function choice(container,key,id,image,name,info,color){
   const button=document.createElement('button');
   if(color)button.style.setProperty('--paint',color);
   const details=color?'<span class="specs">'+stats(garage[id])+'</span>':'<span>'+info+'</span>';
   button.innerHTML='<img alt="" draggable="false" src="'+image+id+'.webp"><b>'+name+'</b>'+details+check;
   button.onclick=()=>{
-   prefs[key]=id;
+   if(key==='track'&&mode==='duel'){
+    if(!story.select(id))return
+   }else prefs[key]=id;
    update();
    save()
   };
@@ -34,29 +37,49 @@ export function selector(prefs,save,timeText){
  circuits.forEach((t,i)=>choice('tracks','track',i,'mapa',t.name,t.detail+' · '+km(i)));
  let mode='free';
  function update(){
-  const {vehicle,track,laps}=prefs;
+  const {vehicle,laps}=prefs;
+  const track=mode==='duel'?story.track:prefs.track;
   for(const [row,index] of [['cars',vehicle],['tracks',track]]){
    Array.from($(row).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(index===i)))
   }
   const duel=mode==='duel',guest=mode==='guest',online=mode==='online';
   $('boardBtn').hidden=mode!=='free';
   $('profile').style.display=mode==='free'?'none':'';
-  $('modeName').textContent=duel?'1 contra 1 · IA':guest||online?'1 contra 1 · Online':'Libre';
-  for(const el of $('tracks').children)el.disabled=guest;
-  $('trackLabel').textContent=guest?'Circuito elegido por tu rival':'Circuito';
+  $('modeName').textContent=duel?'Historia':guest||online?'1 contra 1 · Online':'Derrape';
+  $('tracks').classList.toggle('story',duel);
+  Array.from($('tracks').children).forEach((el,i)=>{
+   const locked=duel&&!story.unlocked(i),done=duel&&i<story.wins;
+   const t=circuits[i];
+   el.disabled=guest||locked;
+   el.classList.toggle('locked',locked);
+   el.classList.toggle('done',done);
+   el.querySelector('span').textContent=(duel?stages[i].level:t.detail)+' · '+km(i);
+   el.querySelector('.stageBadge')?.remove();
+   if(duel){
+    const status=locked?'Bloqueada. Gana en '+circuits[i-1].name:done?'Superada':'Disponible';
+    el.setAttribute('aria-label','Etapa '+(i+1)+', '+t.name+', '+stages[i].level+'. '+status);
+    const icon=locked?'lock':done?'cup':'storyFlag';
+    el.insertAdjacentHTML('beforeend','<i class="stageBadge" aria-hidden="true"><svg><use href="#'+icon+'"/></svg>0'+(i+1)+'</i>')
+   }else el.removeAttribute('aria-label')
+  });
+  $('trackLabel').textContent=duel?'Etapas superadas · '+story.wins+' / '+stages.length:guest?'Circuito elegido por tu rival':'Circuito';
   $('driveText').textContent=guest?'Unirme':online?'Crear sala':'Salir a pista';
   $('pick').textContent=garage[vehicle].name+' · '+garage[vehicle].style+' · '+circuits[track].name;
-  $('trackInfo').textContent=online?'Invita a un amigo por enlace':guest?'Elige tu coche y únete':duel?(laps[track]?'Récord del circuito · '+timeText(laps[track]):'1 vuelta contra la IA'):'1 vuelta lanzada · Suma el máximo de puntos';
+  if(duel){
+   const next=circuits[track+1],rival=stages[track].driver;
+   $('trackInfo').textContent=track<story.wins?'Superada · '+(laps[track]?'Récord '+timeText(laps[track]):'Contra '+rival):
+    'Vence a '+rival+(next?' para desbloquear '+next.name:' para completar la historia')
+  }else $('trackInfo').textContent=online?'Invita a un amigo por enlace':guest?'Elige tu coche y únete':'1 vuelta lanzada · Suma el máximo de puntos';
   $('profile').setAttribute('viewBox',shapes[track].box);
   $('shape').setAttribute('d',shapes[track].d)
  }
  return {
   show(next){mode=next;update()},
-  setMap(){
-   const {box,d}=shapes[prefs.track];
+  setMap(track=prefs.track){
+   const {box,d}=shapes[track];
    $('map').setAttribute('viewBox',box);
    $('path').setAttribute('d',d);
-   $('road').setAttribute('aria-label','Circuito de '+circuits[prefs.track].name)
+   $('road').setAttribute('aria-label','Circuito de '+circuits[track].name)
   }
  }
 }

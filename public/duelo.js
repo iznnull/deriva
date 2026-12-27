@@ -1,3 +1,4 @@
+import {stages} from './historia.js?v=13';
 import {Car,circuit,L,at,clamp,approach,delta,draft} from './fisica.js?v=10';
 
 import {collide} from './choques.js?v=10';
@@ -6,17 +7,19 @@ import {collide} from './choques.js?v=10';
 export class Duelo extends Car {
  constructor(id=0){
   super(id);
+  this.stage=circuit;this.opponent=stages[circuit];
   this.rival=new Car(id);
   this.offset=-2.15;this.rival.offset=2.15;
   this.boost=0;this.sliding=0;this.side=1;this.line=2.15;this.count=2.25;this.winner=null;
   this.event('count');this.phase=Math.random()*6.28;
  }
  drive(dt){
+  const {pace,wander,throttle}=this.opponent;
   const ai=this.rival,gap=this.s-ai.s,p=ai.frame;
   const near=at(ai.s+6+ai.v*.14),far=at(ai.s+18+ai.v*.5);
   // Busca el vértice, pero deja un carril libre al rodar en paralelo.
   const k=near.k*.58+far.k*.42;
-  let lane=clamp(115*k,-2.35,2.35)+.48*Math.sin(ai.s*.026+this.phase);
+  let lane=clamp(115*k,-2.35,2.35)+wander*Math.sin(ai.s*.026+this.phase);
   if(gap>7||gap< -7){
    if(Math.abs(this.offset)>1.2)this.side=-Math.sign(this.offset);
    else if(Math.abs(ai.offset-this.offset)>1)this.side=Math.sign(ai.offset-this.offset)
@@ -30,10 +33,9 @@ export class Duelo extends Car {
   const curving=delta(near.a,p.a)*ai.v/(6+ai.v*.14);
   let steer=.89*curving-2.95*ai.dir+(this.line-ai.offset)*.12;
   const brake=Math.abs(near.k)>.022&&ai.v>30&&Math.abs(steer)>.38&&ai.elapsed-ai.since>1.8;
-  // Modula el gas al liderar o perseguir, sin cambiar la posición ni el límite del motor.
-  const pace=(circuit===1?-.3:-1.6)+clamp(gap*.13,circuit===1?-1.35:-3.3,2.7)+.96*Math.sin(ai.s*.034+this.phase)+
-   (ai.elapsed<2.8?2.9:0);
-  ai.step(dt,clamp(steer/ai.spec.steer,-1,1),brake,.64,pace);
+  // Los rivales aprenden a acelerar antes, trazar con precisión y mantener el ritmo.
+  const target=ai.spec.max*pace+clamp(gap*.07,-.6,.9)+wander*Math.sin(ai.s*.034+this.phase);
+  ai.step(dt,clamp(steer/ai.spec.steer,-1,1),brake,.64,target,throttle);
   ai.events.length=0
  }
  step(dt,axis,brake,assist=.6){
@@ -46,7 +48,9 @@ export class Duelo extends Car {
    return
   }
   const ai=this.rival,s=this.s,r=ai.s;
-  draft(this,ai,dt);draft(ai,this,dt);
+  draft(this,ai,dt);
+  // El rival principiante todavía no sabe aprovechar la estela.
+  if(this.stage>0)draft(ai,this,dt);
   this.drive(dt);
   super.step(dt,axis,brake,assist,this.boost>0?4.8:0,this.boost>0?1.26:1);
   this.boost=Math.max(0,this.boost-dt);

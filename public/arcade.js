@@ -180,7 +180,7 @@ export function arcade({prefs,save,pts,change,sound}){
   const improved=car&&car.points>best;
   if(improved){prefs.scores[track]=car.points;save()}
   $('honor').style.setProperty('--venue','url(mapa'+track+'.webp)');
-  $('venue').textContent='Libre · '+circuits[track].name;
+  $('venue').textContent='Derrape · '+circuits[track].name;
   $('rankTrack').textContent=circuits[track].name;
   $('arcTitle').textContent=car?'¡Meta!':'Tu récord';
   $('total').textContent=pts(car?car.points:best)+' PTS';

@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0c1226">
 <title>Deriva · Costa Brava</title>
-<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=12">
+<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=13">
 </head><body>
 <svg width="0" height="0" style="position:fixed" aria-hidden="true"><defs>
 <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
@@ -17,7 +17,8 @@
 <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12m8-12v12"/></symbol>
 <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
 <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3.3 3.3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v1"/></symbol>
-<symbol id="chip" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 10v3m6-3v3M9 2v3m6-3v3M9 19v3m6-3v3M1 9h3m-3 6h3M20 9h3m-3 6h3"/></symbol>
+<symbol id="storyFlag" viewBox="0 0 24 24"><path d="M4 22V3m0 1c6-5 10 5 17 0v11c-7 5-11-5-17 0"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
 <symbol id="drift" viewBox="0 0 36 34"><g transform="rotate(-13 18 11)" stroke-width="2.2"><path d="M5 19v-7l3-7q1-2 4-2h12q3 0 4 2l3 7v7Zm1-8h24m-22 4h4m12 0h4M8 19v2m20-2v2"/><path d="M8 25c-8 4 13 3 4 7m16-7c-8 4 9 3 1 7"/></g></symbol>
 </defs></svg>
 <main id="stage">
@@ -28,8 +29,8 @@
   <h1>DERIVA<span>Costa Brava<svg viewBox="0 0 200 16" preserveAspectRatio="none"><path fill="currentColor" d="M0 13Q85 -5 200 5Q64 6 3 16Z"/></svg></span></h1>
   <div class="modes">
    <button class="race primary" data-act="online"><strong>1 contra 1</strong><em>Online</em><i class="flag"></i></button>
-   <button class="race alt" data-act="duel"><svg><use href="#chip"/></svg><strong>vs IA</strong></button>
-   <button class="race alt" data-act="free"><svg><use href="#drift"/></svg><strong>Libre</strong></button>
+   <button class="race alt" data-act="duel"><svg><use href="#storyFlag"/></svg><strong>Historia</strong></button>
+   <button class="race alt" data-act="free"><svg><use href="#drift"/></svg><strong>Derrape</strong></button>
   </div>
  </div>
  <button class="how" data-act="guide"><svg><use href="#help"/></svg>Cómo jugar</button>
@@ -77,7 +78,7 @@
  <div class="shade"></div>
  <div class="route"><div id="lap"></div><svg id="map" viewBox="-365 -400 788 460"><defs><path id="path"/></defs><use href="#path" stroke="#13182c" stroke-width="33"/><use href="#path" stroke="#fff9ee" stroke-width="16"/><circle id="botDot" r="36" fill="#33eaff" stroke="#131627" stroke-width="9"/><circle id="dot" r="29" fill="#ffca16" stroke="#131627" stroke-width="12"/></svg></div>
  <div id="raceInfo" hidden><div id="order"></div><div id="lead"></div></div>
- <div id="start" hidden><strong id="lights"></strong><span>1 VUELTA · GANA EL PRIMERO</span></div>
+ <div id="start" hidden><strong id="lights"></strong><span id="raceGoal">1 VUELTA · GANA EL PRIMERO</span></div>
  <div id="tag" hidden>IA</div>
  <div id="points"><span id="scoreBox"><b id="score">0</b> PTS</span><div id="combo" hidden><span id="gain"></span><b id="multi"></b><div class="meter"><div id="fill"></div></div></div>
  <div id="news"></div></div>
@@ -89,7 +90,7 @@
  <span id="netType" hidden></span><div id="netNotice" hidden></div>
  <div id="flash"></div>
 </section>
-<section id="honor" hidden aria-label="Clasificación del modo libre">
+<section id="honor" hidden aria-label="Clasificación de Derrape">
  <div id="namePad" hidden>
   <div class="typing">
    <header><h2>Elige tu nombre</h2><button id="reuse" hidden></button></header>
@@ -151,8 +152,8 @@
   <h2>Cómo jugar</h2>
   <p>Online · Crea una sala y comparte su enlace. Tu rival elige coche y se une. Pulsad «Estoy listo» para salir.</p>
   <p>El coche acelera solo. Gira con el joystick y toca el freno de mano en curva. Suéltalo y contravolantea para enderezar.</p>
-  <p id="duelTip">1 contra 1 · Mantente detrás para cargar el rebufo y sal por un lado para adelantar. Un derrape limpio activa el turbo.</p>
-  <p id="scoreTip">Libre · Una vuelta lanzada. Encadena derrapes hasta ×5. Al vaciarse la barra o cruzar la meta sumas el combo. Si chocas, lo pierdes. Firma el top 10 con tus iniciales.</p>
+  <p id="duelTip">Historia · Gana a cada rival para abrir la siguiente pista. Aprovecha el rebufo y sal del derrape sin chocar para activar el turbo.</p>
+  <p id="scoreTip">Derrape · Una vuelta lanzada. Encadena derrapes hasta ×5. Sumas el combo al vaciarse la barra o cruzar la meta. Si chocas, lo pierdes. Firma el top 10.</p>
   <small>Teclado · A / D o flechas para girar · Espacio para derrapar · P para pausar</small>
   <button class="race primary" data-act="back"><strong>Entendido</strong></button>
  </div>
@@ -179,5 +180,5 @@
  <button class="icon" data-act="settings" aria-label="Ajustes"><svg><use href="#config"/></svg></button>
  <button class="icon" data-act="full" id="fullBtn" aria-label="Pantalla completa"><svg><use href="#full"/></svg><span id="fullText">Pantalla completa</span></button>
 </nav>
-</main><script type="module" src="juego.js?v=12"></script>
+</main><script type="module" src="juego.js?v=13"></script>
 </body></html>

@@ -307,3 +307,14 @@ li.place span:last-child{color:var(--gold)}
 li.place.empty span{color:#8594b0}
 li.place.mine{background:var(--gold)}
 #ten .place.mine span{color:#091328}
+
+/* Etapas de Historia. Los cierres solo se aplican en este garaje. */
+.modes .alt{gap:.68rem;font-size:2.33rem}
+#tracks.story .stageBadge{position:absolute;top:.42rem;right:.55rem;display:flex;align-items:center;gap:.45rem;background:#091228ed;padding:.25rem .67rem;border-radius:.42rem;font:1.55rem/1 Fast;color:var(--gold)}
+#tracks.story .stageBadge svg{width:1.55rem;height:1.55rem}
+#tracks.story button.locked{opacity:1;filter:none;background:#0d142a}
+#tracks.story .locked img{filter:grayscale(.95) brightness(.46)}
+#tracks.story .locked b,#tracks.story .locked span{color:#b4bfd7}
+#tracks.story .locked .stageBadge{color:#eef2ff}
+#tracks.story .done .stageBadge{background:var(--gold);color:var(--ink)}
+#result.storyFinal h2{white-space:nowrap;font-size:4.4rem}
