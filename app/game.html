@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0c1226">
 <title>Deriva · Costa Brava</title>
-<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=13">
+<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=14">
 </head><body>
 <svg width="0" height="0" style="position:fixed" aria-hidden="true"><defs>
 <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
@@ -159,6 +159,11 @@
  </div>
  <div id="settings" class="panel" hidden>
   <h2>Ajustes</h2>
+  <div class="languages" role="group" aria-labelledby="langLabel">
+   <span id="langLabel">Idioma</span>
+   <button type="button" lang="es" data-language="es">Español</button>
+   <button type="button" lang="en" data-language="en">English</button>
+  </div>
   <label for="sense">Sensibilidad del joystick <output id="senseV"></output></label>
   <div class="slider"><input id="sense" type="range" min="0" max="100" step="5"></div>
   <label for="assist">Ayuda al giro <output id="assistV"></output></label>
@@ -176,9 +181,10 @@
  <button class="icon" id="close" data-act="back" aria-label="Cerrar"><svg><use href="#cross"/></svg></button>
 </section>
 <nav id="actions">
+ <button class="icon" id="langToggle" aria-label="Cambiar a inglés"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.3" ry="10"/><path d="M2 12h20"/></svg><span>ES</span></button>
  <button class="icon" data-act="sound" id="sound" aria-label="Silenciar"><svg><use href="#audio"/></svg></button>
  <button class="icon" data-act="settings" aria-label="Ajustes"><svg><use href="#config"/></svg></button>
  <button class="icon" data-act="full" id="fullBtn" aria-label="Pantalla completa"><svg><use href="#full"/></svg><span id="fullText">Pantalla completa</span></button>
 </nav>
-</main><script type="module" src="juego.js?v=13"></script>
+</main><script type="module" src="juego.js?v=14"></script>
 </body></html>

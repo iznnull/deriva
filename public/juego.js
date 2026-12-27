@@ -1,16 +1,16 @@
+import {tr,en,pts,setupLanguage} from './idioma.js?v=14';
 import {campaign,stages} from './historia.js?v=13';
 import {Vuelta} from './vuelta.js?v=11';
-import {arcade} from './arcade.js?v=13';
-import {multijugador} from './sala.js?v=10';
+import {arcade} from './arcade.js?v=14';
+import {multijugador} from './sala.js?v=14';
 import {Duelo} from './duelo.js?v=13';
-import {selector} from './garaje.js?v=13';
+import {selector} from './garaje.js?v=14';
 import {garage,circuits} from './catalogo.js?v=10';
 import {Car,selectTrack,clamp,L} from './fisica.js?v=10';
 import {display} from './vista.js?v=10';
 import {sonido} from './audio.js?v=11';
 const $=id=>document.getElementById(id),stage=$('stage'),road=$('road'),sound=sonido();
-const fmt=new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0});
-const pts=n=>fmt.format(n);
+setupLanguage(refreshLanguage);
 const defaults={sense:80,assist:60},prefs={...defaults,sound:true,record:0,wins:0,losses:0,vehicle:0,track:0,laps:[],scores:[]};
 try{
  const old=JSON.parse(localStorage.getItem('deriva-costa:1')||'{}');
@@ -95,7 +95,7 @@ take($('brake'),e=>{
 function refresh(){
  $('record').textContent=pts(prefs.record)+' PTS';
  $('sound').querySelector('use').setAttribute('href',prefs.sound?'#audio':'#mute');
- $('sound').setAttribute('aria-label',prefs.sound?'Silenciar':'Activar sonido');
+ $('sound').setAttribute('aria-label',prefs.sound?tr('Silenciar'):tr('Activar sonido'));
  sound.enable(prefs.sound);
  for(let id of ['sense','assist']){
   $(id).value=prefs[id];$(id+'V').textContent=prefs[id]+' %';
@@ -134,7 +134,7 @@ function change(page){
  document.querySelector('[data-act=settings]').hidden=page==='lobby';
  $('close').hidden=!['settings','guide','expand'].includes(page);
  for(const id of ['paused','result','problem','settings','guide','expand','loading'])$(id).hidden=page!==id;
- if(page==='paused')$('stats').textContent=car.rival?'HISTORIA · '+circuits[car.stage].name+' · '+timeText(car.elapsed)+'  ·  '+distance(car):pts(car.points)+' PTS  ·  Mejor derrape '+pts(car.best)+' PTS';
+ if(page==='paused')$('stats').textContent=car.rival?tr('HISTORIA · ')+circuits[car.stage].name+' · '+timeText(car.elapsed)+'  ·  '+distance(car):pts(car.points)+tr(' PTS  ·  Mejor derrape ')+pts(car.best)+' PTS';
  if(page==='result')$('result').classList.toggle('storyFinal',!online()&&car.stage===stages.length-1&&car.winner==='player');
  if(page==='home')refresh();
  if(page==='run'){sound.init();clock=drawClock=performance.now();rest=0;wake()}
@@ -153,6 +153,20 @@ function prepare(mine,theirs,slot){
  grid.grid=slot?-1:1;grid.offset=-2.15*grid.grid;grid.rival.offset=-grid.offset;
  view.clear();view.draw(grid,0)
 }
+function setGoal(car,network){
+ $('tag').textContent=network?'RIVAL':car.opponent?.driver.toUpperCase()||'';
+ $('raceGoal').textContent=car.opponent?tr(car.opponent.level).toUpperCase()+tr(' · VENCE A ')+car.opponent.driver.toUpperCase():tr('1 VUELTA · GANA EL PRIMERO')
+}
+function refreshLanguage(){
+ refresh();
+ picker.translate();
+ fullChange();
+ if(state==='settings'&&(lastPage==='paused'||lastPage==='result')){
+  picker.setMap(car.opponent?car.stage:prefs.track);
+  setGoal(car,false);
+  if(lastPage==='result')renderPodium()
+ }
+}
 function launch(c,network){
  car=c;exitUntil=0;
  // La red sigue tomando muestras aunque el navegador retrase el renderizado.
@@ -161,10 +175,9 @@ function launch(c,network){
   advance(now);
   if(now-drawClock>200)multi.room.draw(now)
  };
+ setGoal(car,network);
  $('pauseBtn').querySelector('use').setAttribute('href',network?'#cross':'#pause');
- $('pauseBtn').setAttribute('aria-label',network?'Salir de la carrera':'Pausa');
- $('tag').textContent=network?'RIVAL':car.opponent?.driver.toUpperCase()||'';
- $('raceGoal').textContent=car.opponent?car.opponent.level.toUpperCase()+' · VENCE A '+car.opponent.driver.toUpperCase():'1 VUELTA · GANA EL PRIMERO';
+ $('pauseBtn').setAttribute('aria-label',network?tr('Salir de la carrera'):tr('Pausa'));
  $('netNotice').hidden=true;
  $('netType').hidden=!network;
  $('hud').classList.toggle('duel',!!car.rival);
@@ -174,7 +187,7 @@ function launch(c,network){
  $('tag').hidden=true;
  view.clear();gear=0;newsTime=0;
  $('news').textContent='';$('flash').style.opacity=0;
- if(!car.rival)message('VUELTA LANZADA · ¡A POR EL RÉCORD!');
+ if(!car.rival)message(tr('VUELTA LANZADA · ¡A POR EL RÉCORD!'));
  view.draw(car,0);status();change('run')
 }
 function start(){
@@ -228,28 +241,28 @@ function fullscreenElement(){
 }
 function fullChange(){
  const active=!!fullscreenElement();
- const name=active?'Salir de pantalla completa':'Pantalla completa';
+ const name=active?tr('Salir de pantalla completa'):tr('Pantalla completa');
  for(const id of ['fullBtn','raceFull']){
   $(id).setAttribute('aria-label',name);
   $(id).querySelector('use').setAttribute('href',active?'#reduce':'#full')
  }
- write('fullText',active?'Reducir pantalla':name);
+ write('fullText',active?tr('Reducir pantalla'):name);
  if(!active){try{screen.orientation?.unlock?.()}catch{}}
  layout()
 }
 function offerBrowser(){
  if(online()&&(state==='run'||state==='lobby')){
-  if(state==='run')message('Amplía desde el navegador');
-  else write('roomNote','Esta vista no permite ampliar. Puedes seguir jugando aquí.');
+  if(state==='run')message(tr('Amplía desde el navegador'));
+  else write('roomNote',tr('Esta vista no permite ampliar. Puedes seguir jugando aquí.'));
   return
  }
  if(state==='run')change('paused');
  lastPage=state;
- $('gameURL').hidden=true;write('copy','Copiar enlace');change('expand')
+ $('gameURL').hidden=true;write('copy',tr('Copiar enlace'));change('expand')
 }
 async function copyLink(){
  const url=$('openGame').href;
- try{await navigator.clipboard.writeText(url);write('copy','¡Copiado!')}
+ try{await navigator.clipboard.writeText(url);write('copy',tr('¡Copiado!'))}
  catch{
   const field=$('gameURL');field.value=url;field.hidden=false;field.focus();field.select()
  }
@@ -300,12 +313,13 @@ function message(text,color='var(--ivory)'){
 }
 function timeText(seconds){
  const t=Math.round(seconds*100);
- return Math.floor(t/6000)+':'+String(Math.floor(t/100)%60).padStart(2,'0')+','+String(t%100).padStart(2,'0')
+ return Math.floor(t/6000)+':'+String(Math.floor(t/100)%60).padStart(2,'0')+(en?'.':',')+String(t%100).padStart(2,'0')
 }
 function distance(c){
  const lead=c.s-c.rival.s;
- return Math.abs(lead)<.5?'EN PARALELO':Math.round(Math.abs(lead))+' m '+(lead>0?'DE VENTAJA':'POR DETRÁS')
+ return Math.abs(lead)<.5?tr('EN PARALELO'):Math.round(Math.abs(lead))+' m '+(lead>0?tr('DE VENTAJA'):tr('POR DETRÁS'))
 }
+let lastResult;
 function podium(){
  const i=car.stage,won=car.winner==='player',draw=car.winner==='draw';
  if(won)prefs.wins++;else if(!draw)prefs.losses++;
@@ -313,31 +327,36 @@ function podium(){
  const best=complete&&(!prefs.laps[i]||car.elapsed<prefs.laps[i]);
  if(best)prefs.laps[i]=car.elapsed;
  const advanced=story.finish(i,car.winner);
- const next=won&&circuits[i+1],final=won&&!next;
+ lastResult={i,won,draw,advanced,best};
  save();
- write('resultTitle',circuits[i].name+' · '+stages[i].level+' · '+timeText(car.elapsed));
- write('finalScore',final?'¡Historia completada!':won?'¡Victoria!':draw?'¡Empate!':'Gana '+stages[i].driver);
- const gap=Math.abs(car.s-car.rival.s);
- const margin=gap<1?'Menos de 1 m de diferencia':Math.round(gap)+' m de diferencia';
- write('bestTime',draw?'Los dos a la vez':margin+(best?' · ¡Tu mejor vuelta!':''));
- write('bestRun',advanced&&next?'Etapa desbloqueada · '+next.name+' · '+stages[i+1].level:
-  final?'Has ganado las '+stages.length+' etapas.':story.wins+' / '+stages.length+' etapas superadas'+(prefs.laps[i]?' · Récord '+timeText(prefs.laps[i]):''));
- $('repeat').querySelector('strong').textContent=next?'Ir a '+next.name:final?'Repetir final':'Reintentar';
+ renderPodium();
  change('result');
  if(advanced)sound.event('signed')
+}
+function renderPodium(){
+ const {i,won,draw,advanced,best}=lastResult;
+ const next=won&&circuits[i+1],final=won&&!next;
+ write('resultTitle',circuits[i].name+' · '+tr(stages[i].level)+' · '+timeText(car.elapsed));
+ write('finalScore',final?tr('¡Historia completada!'):won?tr('¡Victoria!'):draw?tr('¡Empate!'):en?stages[i].driver+' wins':'Gana '+stages[i].driver);
+ const gap=Math.abs(car.s-car.rival.s);
+ const margin=gap<1?tr('Menos de 1 m de diferencia'):Math.round(gap)+tr(' m de diferencia');
+ write('bestTime',draw?tr('Los dos a la vez'):margin+(best?tr(' · ¡Tu mejor vuelta!'):''));
+ write('bestRun',advanced&&next?tr('Etapa desbloqueada · ')+next.name+' · '+tr(stages[i+1].level):
+  final?(en?'You won all '+stages.length+' stages.':'Has ganado las '+stages.length+' etapas.'):story.wins+' / '+stages.length+tr(' etapas superadas')+(prefs.laps[i]?tr(' · Récord ')+timeText(prefs.laps[i]):''));
+ $('repeat').querySelector('strong').textContent=next?tr('Ir a ')+next.name:final?tr('Repetir final'):tr('Reintentar');
 }
 function process(){
  for(const {name,value} of car.events){
   sound.event(name,value);
   if(name==='goal'){podium();continue}
-  if(name==='boost')message('¡TURBO!','#55efff');
+  if(name==='boost')message(tr('¡TURBO!'),'#55efff');
   if(name==='bank'){
-   if(value>prefs.record){prefs.record=value;save();if(!car.rival)message('¡MEJOR DERRAPE!  +'+pts(value),'#ffdf39')}
+   if(value>prefs.record){prefs.record=value;save();if(!car.rival)message(tr('¡MEJOR DERRAPE!  +')+pts(value),'#ffdf39')}
    else if(!car.rival)message('+'+pts(value)+' PTS')
   }
-  if(name==='hit')message(value>.45?'¡IMPACTO!':'¡ROCE!','#ffce94');
-  if(name==='contact')message(value>.45?'¡CHOQUE!':'¡CONTACTO!','#ffbc80');
-  if(name==='rear')message('¡GOLPE POR DETRÁS!','#ffbc80');
+  if(name==='hit')message(value>.45?tr('¡IMPACTO!'):tr('¡ROCE!'),'#ffce94');
+  if(name==='contact')message(value>.45?tr('¡CHOQUE!'):tr('¡CONTACTO!'),'#ffbc80');
+  if(name==='rear')message(tr('¡GOLPE POR DETRÁS!'),'#ffbc80');
   if(name==='finish')board.open(car);
  }
  car.events.length=0
@@ -359,13 +378,13 @@ function status(){
  $('start').hidden=!c.rival||c.elapsed>.64;
  if(c.rival){
   const ai=c.rival;
-  write('lights',c.count>0?String(Math.ceil(c.count/.75)):'¡YA!');
-  write('order',c.count>0?(online()?'ONLINE':'ETAPA '+(c.stage+1)+' / '+stages.length):c.s>=ai.s?'1.º / 2':'2.º / 2');
+  write('lights',c.count>0?String(Math.ceil(c.count/.75)):tr('¡YA!'));
+  write('order',c.count>0?(online()?'ONLINE':tr('ETAPA ')+(c.stage+1)+' / '+stages.length):c.s>=ai.s?tr('1.º / 2'):tr('2.º / 2'));
   write('lead',c.count>0?'':distance(c));
   $('order').style.color=c.s>=ai.s?'var(--gold)':'#61efff';
   $('botDot').setAttribute('cx',ai.frame.x);$('botDot').setAttribute('cy',ai.frame.z);
   write('lap',Math.max(0,Math.ceil(L-c.s))+' m');
- }else write('lap',Math.max(0,Math.ceil(L-c.s))+' m · META');
+ }else write('lap',Math.max(0,Math.ceil(L-c.s))+tr(' m · META'));
  $('dot').setAttribute('cx',c.frame.x);$('dot').setAttribute('cy',c.frame.z);
  write('score',pts(c.points));
  $('combo').hidden=c.combo<1;
@@ -401,9 +420,9 @@ function frame(){
  advance(now);
  if(online()){
   const notice=multi.room.draw(now);
-  write('netType',multi.room.direct?.connected?'Directa':'Servidor');
+  write('netType',multi.room.direct?.connected?tr('Directa'):tr('Servidor'));
   if(state!=='run')return;
-  const text=now<exitUntil?'Pulsa otra vez para salir':notice;
+  const text=now<exitUntil?tr('Pulsa otra vez para salir'):tr(notice);
   $('netNotice').hidden=!text;write('netNotice',text)
  }
  view.tune(time);

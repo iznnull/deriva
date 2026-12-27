@@ -1,3 +1,4 @@
+import {tr,place,en} from './idioma.js?v=14';
 import {garage,circuits} from './catalogo.js?v=10';
 
 const $=id=>document.getElementById(id);
@@ -21,11 +22,11 @@ export function arcade({prefs,save,pts,change,sound}){
   slots.forEach((b,i)=>{
    b.classList.toggle('selected',i===active);
    b.textContent=letters[i]||'–';
-   b.setAttribute('aria-label','Inicial '+(i+1)+', '+(letters[i]||'vacía'));
+   b.setAttribute('aria-label',tr('Inicial ')+(i+1)+', '+(letters[i]||tr('vacía')));
    b.setAttribute('aria-pressed',String(i===active))
   });
   $('review').disabled=!valid();
-  $('nameHint').textContent=valid()?'Toca una letra para cambiarla':'Elige tres letras o números'
+  $('nameHint').textContent=valid()?tr('Toca una letra para cambiarla'):tr('Elige tres letras o números')
  }
  function enter(letter){
   if(active===-1)return;
@@ -48,22 +49,21 @@ export function arcade({prefs,save,pts,change,sound}){
   $('keyboard').append(line)
  }
  const del=document.createElement('button');
- del.textContent='⌫  Borrar';del.setAttribute('aria-label','Borrar');
  del.onclick=erase;$('keyboard').lastChild.append(del);
  function edit(){
   if(current.busy||$('entry').hidden)return;
   $('namePad').hidden=false;
   $('register').hidden=true;
   $('signedTrack').textContent=circuits[current.track].name;
-  $('signedPlace').textContent=current.rank+'.º · '+pts(current.car.points)+' pts';
+  $('signedPlace').textContent=place(current.rank)+' · '+pts(current.car.points)+' pts';
   paint()
  }
  function preview(review){
   if(current.busy||$('namePad').hidden||(review&&!valid()))return;
   $('namePad').hidden=true;
-  $('rankNote').textContent=review?'Así aparecerás en el top 10 público':'Puedes firmar tu marca antes de salir';
+  $('rankNote').textContent=review?tr('Así aparecerás en el top 10 público'):tr('Puedes firmar tu marca antes de salir');
   $('signatureText').textContent=review?letters.join(''):'';
-  $('editName').firstElementChild.textContent=review?'Editar':'Elegir nombre';
+  $('editName').firstElementChild.textContent=review?tr('Editar'):tr('Elegir nombre');
   $('register').hidden=!review;
   $('register').disabled=!review
  }
@@ -114,26 +114,26 @@ export function arcade({prefs,save,pts,change,sound}){
   list(rows,id);
   const c=round.car;
   let note;
-  if(!c)note=rows.length===10?'Supera '+pts(rows[9].points)+' pts para entrar.':'Hay sitio en el top 10. ¡A por él!';
+  if(!c)note=rows.length===10?tr('Supera ')+pts(rows[9].points)+tr(' pts para entrar.'):tr('Hay sitio en el top 10. ¡A por él!');
   else if(id){
    const index=rows.findIndex(r=>r.id===id);
    sound.event('signed');
-   $('arcTitle').textContent='¡Puesto '+(index+1)+'.º!';
+   $('arcTitle').textContent=en?'Rank '+place(index+1):'¡Puesto '+place(index+1)+'!';
    $('total').textContent=pts(points)+' PTS';
-   note=rows[index].initials+' · Marca inscrita en '+circuits[round.track].name;
+   note=rows[index].initials+tr(' · Marca inscrita en ')+circuits[round.track].name;
    try{localStorage.setItem('deriva:iniciales',rows[index].initials)}catch{}
-  }else if(!c.points)note='Derrapa y evita chocar para sumar puntos.';
+  }else if(!c.points)note=tr('Derrapa y evita chocar para sumar puntos.');
   else{
    const rank=position(rows,c.points);
    if(rank&&id===undefined){
-    $('arcTitle').textContent='¡Top 10! · '+rank+'.º';
-    note='Elige tu nombre';
+    $('arcTitle').textContent=(en?'Top 10! · ':'¡Top 10! · ')+place(rank);
+    note=tr('Elige tu nombre');
     round.rank=rank;
     offer(true);edit();sound.event('top')
    }else{
-    $('arcTitle').textContent='¡Meta!';
+    $('arcTitle').textContent=tr('¡Meta!');
     const gap=Math.max(1,rows[9].points-c.points+1);
-    note=gap===1?'Te falta 1 punto para entrar.':'Te faltan '+pts(gap)+' pts para entrar.'
+    note=gap===1?tr('Te falta 1 punto para entrar.'):en?'You need '+pts(gap)+' more pts to qualify.':tr('Te faltan ')+pts(gap)+tr(' pts para entrar.')
    }
   }
   $('rankNote').textContent=note
@@ -144,7 +144,7 @@ export function arcade({prefs,save,pts,change,sound}){
   $('reloadBoard').hidden=true;
   $('register').disabled=true;
   $('editName').disabled=posting;
-  $('rankNote').textContent=posting?'Validando tu vuelta…':'Cargando clasificación…';
+  $('rankNote').textContent=posting?tr('Validando tu vuelta…'):tr('Cargando clasificación…');
   try{
    const options={cache:'no-store',signal:AbortSignal.timeout?.(10000)};
    if(posting)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},
@@ -153,7 +153,7 @@ export function arcade({prefs,save,pts,change,sound}){
    const data=await res.json();
    if(current!==round||$('honor').hidden)return;
    if(!res.ok){
-    if(res.status===400){$('rankNote').textContent=data.error;offer(false);return}
+    if(res.status===400){$('rankNote').textContent=tr(data.error);offer(false);return}
     throw new Error()
    }
    round.busy=false;
@@ -161,7 +161,7 @@ export function arcade({prefs,save,pts,change,sound}){
    show(round,data)
   }catch{
    if(current!==round||$('honor').hidden)return;
-   $('rankNote').textContent=posting?'No se pudo confirmar. Vuelve a intentarlo.':'Sin conexión con el top 10.';
+   $('rankNote').textContent=posting?tr('No se pudo confirmar. Vuelve a intentarlo.'):tr('Sin conexión con el top 10.');
    $('reloadBoard').hidden=posting;
    if(!posting)$('arcCar').hidden=true
   }finally{
@@ -175,25 +175,26 @@ export function arcade({prefs,save,pts,change,sound}){
  $('reloadBoard').onclick=()=>request(current);
  $('register').onclick=submit;
  function open(car=null){
+  del.textContent=tr('⌫  Borrar');del.setAttribute('aria-label',tr('Borrar'));
   const track=prefs.track,best=prefs.scores[track];
   current={track,car,busy:false};
   const improved=car&&car.points>best;
   if(improved){prefs.scores[track]=car.points;save()}
   $('honor').style.setProperty('--venue','url(mapa'+track+'.webp)');
-  $('venue').textContent='Derrape · '+circuits[track].name;
+  $('venue').textContent=tr('Derrape · ')+circuits[track].name;
   $('rankTrack').textContent=circuits[track].name;
-  $('arcTitle').textContent=car?'¡Meta!':'Tu récord';
+  $('arcTitle').textContent=car?tr('¡Meta!'):tr('Tu récord');
   $('total').textContent=pts(car?car.points:best)+' PTS';
-  $('personal').textContent=car?(improved?'¡Nueva mejor vuelta!':'Tu récord · '+pts(best)+' pts')+'   /   Mejor derrape · '+pts(car.best)+' pts':'Una vuelta lanzada · Máxima puntuación';
+  $('personal').textContent=car?(improved?tr('¡Nueva mejor vuelta!'):tr('Tu récord · ')+pts(best)+' pts')+tr('   /   Mejor derrape · ')+pts(car.best)+' pts':tr('Una vuelta lanzada · Máxima puntuación');
   $('arcCar').src='coche'+prefs.vehicle+'.webp';
-  $('againArc').textContent=car?'Otra vuelta':'Jugar';
+  $('againArc').textContent=car?tr('Otra vuelta'):tr('Jugar');
   offer(false);
   active=0;letters=['','',''];
   $('reuse').hidden=true;
   try{
    const last=localStorage.getItem('deriva:iniciales');
    if(last&&/^[A-ZÑ0-9]{3}$/.test(last)){
-    $('reuse').textContent='Usar '+last;
+    $('reuse').textContent=tr('Usar ')+last;
     $('reuse').hidden=false;
     $('reuse').onclick=()=>{letters=last.split('');active=-1;paint()}
    }

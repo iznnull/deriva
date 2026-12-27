@@ -1,4 +1,5 @@
-import {stats} from './garaje.js?v=10';
+import {tr,en} from './idioma.js?v=14';
+import {stats} from './garaje.js?v=14';
 import {Sala,token,enlace} from './red.js?v=10';
 import {garage,circuits} from './catalogo.js?v=10';
 
@@ -10,8 +11,9 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
  const img=(id,n)=>{const src='coche'+n+'.webp';if($(id).getAttribute('src')!==src)$(id).src=src};
  function showStats(id,index){
   const el=$(id);
-  if(el.dataset.car===String(index))return;
-  el.dataset.car=String(index);
+  const key=document.documentElement.lang+':'+index;
+  if(el.dataset.car===key)return;
+  el.dataset.car=key;
   el.innerHTML=index===null?'':stats(garage[index])
  }
  let approvedTrack=null,changedTrack=false;
@@ -41,11 +43,11 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
   $('otherSide').classList.toggle('waiting',solo);
   img('localPic',car);img('otherPic',r['car'+other]??0);
   set('localName',garage[car].name);
-  set('otherName',solo?'Esperando rival':garage[r['car'+other]].name);
+  set('otherName',solo?tr('Esperando rival'):garage[r['car'+other]].name);
   showStats('localStats',car);showStats('otherStats',solo?null:r['car'+other]);
-  set('localState',mine?'Listo':pending?'Cambiando…':'En sala');
-  set('otherState',solo?'Sin conectar':theirs?'Listo':'En sala');
-  const message=solo?'Comparte el enlace para invitar al segundo piloto.':mine?'Esperando a que tu rival esté listo…':changedTrack?'Ha cambiado el circuito. Confirma la nueva pista.':theirs?'Tu rival está listo. Cambiar de pista requiere volver a confirmar.':'Elige coche y circuito. La salida requiere dos pilotos listos.';
+  set('localState',mine?tr('Estoy listo'):pending?tr('Cambiando…'):tr('En sala'));
+  set('otherState',solo?tr('Sin conectar'):theirs?tr('Estoy listo'):tr('En sala'));
+  const message=solo?tr('Comparte el enlace para invitar al segundo piloto.'):mine?tr('Esperando a que tu rival esté listo…'):changedTrack?tr('Ha cambiado el circuito. Confirma la nueva pista.'):theirs?tr('Tu rival está listo. Cambiar de pista requiere volver a confirmar.'):tr('Elige coche y circuito. La salida requiere dos pilotos listos.');
   set('roomNote',message);
   show('inviteBtns',solo);
   if(!solo)show('roomURL',false);
@@ -55,19 +57,19 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
   show('readyBtn',!solo);
   $('readyBtn').disabled=!!pending||preparing;
   $('readyBtn').classList.toggle('cancel',mine);
-  $('readyBtn').querySelector('strong').textContent=preparing?'Preparando…':mine?'Cancelar listo':'Estoy listo';
+  $('readyBtn').querySelector('strong').textContent=preparing?tr('Preparando…'):mine?tr('Cancelar listo'):tr('Estoy listo');
   if($('lobby').hidden)change('lobby')
  }
  function result(r){
   const c=room.sim.car,win=r.winner===room.slot,tie=r.winner===2;
   const gap=Math.round(Math.abs(c.s-c.rival.s));
   set('resultTitle',circuits[r.track].name+'  ·  '+timeText(c.elapsed));
-  set('finalScore',tie?'¡Empate!':win?'¡Victoria!':'Gana tu rival');
-  set('bestTime',tie?'Los dos a la vez':(gap||'Menos de 1')+' m de diferencia');
-  set('bestRun','Tú '+room.record[room.slot]+'  –  '+room.record[room.peer]+' Rival');
+  set('finalScore',tie?tr('¡Empate!'):win?tr('¡Victoria!'):tr('Gana tu rival'));
+  set('bestTime',tie?tr('Los dos a la vez'):(gap||tr('Menos de 1'))+tr(' m de diferencia'));
+  set('bestRun',tr('Tú ')+room.record[room.slot]+'  –  '+room.record[room.peer]+tr(' Rival'));
   show('toRoom',true);$('toRoom').disabled=false;
   show('switchCar',false);$('repeat').disabled=false;
-  $('repeat').querySelector('strong').textContent='Revancha';
+  $('repeat').querySelector('strong').textContent=tr('Revancha');
   change('result')
  }
  function notify(event,r){
@@ -79,24 +81,24 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
   }
   if(event==='result')result(r);
   if(event==='again'){
-   if(r.again&4)set('bestTime','Volviendo a la sala…');
-   else if(!(r.again&room.seat))set('bestTime','Tu rival quiere la revancha')
+   if(r.again&4)set('bestTime',tr('Volviendo a la sala…'));
+   else if(!(r.again&room.seat))set('bestTime',tr('Tu rival quiere la revancha'))
   }
   if(event==='departed'||(event==='error'&&room.done)){
-   set('bestTime','Tu rival ha salido de la sala');
-   show('toRoom',false);$('repeat').disabled=true;$('repeat').querySelector('strong').textContent='Sala cerrada'
+   set('bestTime',tr('Tu rival ha salido de la sala'));
+   show('toRoom',false);$('repeat').disabled=true;$('repeat').querySelector('strong').textContent=tr('Sala cerrada')
   }else if(event==='error')problem(r)
  }
  function problem(text){
-  set('reason',text);change('problem')
+  set('reason',tr(text));change('problem')
  }
  function reset(){
   room?.close();room=null;code='';preparing=drawing=changedTrack=false;approvedTrack=null;
   $('useDirect').checked=false;show('toRoom',false);
   if(location.hash.startsWith('#sala='))history.replaceState(null,'',location.pathname);
   $('openGame').href='https://deriva-costa-brava.iznnull.chatgpt.site/';
-  show('roomURL',false);set('linkLabel','Copiar enlace');
-  $('repeat').disabled=false;$('repeat').querySelector('strong').textContent='Otra partida';
+  show('roomURL',false);set('linkLabel',tr('Copiar enlace'));
+  $('repeat').disabled=false;$('repeat').querySelector('strong').textContent=tr('Otra partida');
   show('switchCar',true)
  }
  async function enter(action){
@@ -106,7 +108,7 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
    await current.open(action,prefs);
    if(current!==room)return;
    history.replaceState({id:current.id,slot:current.slot,key:current.key},'','#sala='+current.id)
-  }catch(e){if(current===room)problem(e.fatal?e.message:'No se pudo conectar. Comprueba tu conexión e inténtalo otra vez.')}
+  }catch(e){if(current===room)problem(e.fatal?e.message:tr('No se pudo conectar. Comprueba tu conexión e inténtalo otra vez.'))}
  }
  function open(host){
   initSound();
@@ -117,7 +119,7 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
   if(!location.hash.startsWith('#sala='))return false;
   const hash=location.hash.slice(6);
   if(room&&room.id!==hash){room.close();room=null;preparing=false}
-  if(!/^[a-f0-9]{32}$/.test(hash)){problem('El enlace de invitación está incompleto.');return true}
+  if(!/^[a-f0-9]{32}$/.test(hash)){problem(tr('El enlace de invitación está incompleto.'));return true}
   code=hash;
   const old=history.state;
   if(old?.id===code&&old.key){
@@ -133,19 +135,19 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
    const r=await current.send('inspect');
    if(current!==room)return true;
    prefs.track=r.track;selectMode('guest');$('openGame').href=enlace(code);change('garage')
-  }catch(e){if(current===room)problem(e.fatal?e.message:'No se pudo abrir la invitación. Vuelve a abrir el enlace.')}
+  }catch(e){if(current===room)problem(e.fatal?e.message:tr('No se pudo abrir la invitación. Vuelve a abrir el enlace.'))}
   return true
  }
  async function share(native){
   const url=enlace(code);
   if(native&&navigator.share){
-   try{await navigator.share({title:'Deriva · 1 contra 1',text:'¿Echamos una carrera en '+circuits[prefs.track].name+'?',url});return}
+   try{await navigator.share({title:tr('Deriva · 1 contra 1'),text:en?'Race me at '+circuits[prefs.track].name+'!':'¿Echamos una carrera en '+circuits[prefs.track].name+'?',url});return}
    catch(e){if(e.name==='AbortError')return}
   }
   try{
    await navigator.clipboard.writeText(url);
-   set('linkLabel','¡Copiado!');
-   setTimeout(()=>set('linkLabel','Copiar enlace'),2600)
+   set('linkLabel',tr('¡Copiado!'));
+   setTimeout(()=>set('linkLabel',tr('Copiar enlace')),2600)
   }catch{
    const input=$('roomURL');input.value=url;input.hidden=false;input.focus();input.select()
   }
@@ -168,13 +170,13 @@ export function multijugador({prefs,change,selectMode,prepare,run,initSound,time
  }
  function rematch(){
   if(!room?.done||room.closed)return;
-  $('repeat').disabled=true;$('repeat').querySelector('strong').textContent='Esperando rival…';
+  $('repeat').disabled=true;$('repeat').querySelector('strong').textContent=tr('Esperando rival…');
   room.queue('again')
  }
  function back(){
   if(!room?.done||room.closed)return;
   $('repeat').disabled=true;$('toRoom').disabled=true;
-  set('bestTime','Volviendo a la sala…');
+  set('bestTime',tr('Volviendo a la sala…'));
   room.queue('back')
  }
  return {get room(){return room},open,invite,share,ready,rematch,back,reset}

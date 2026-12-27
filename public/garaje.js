@@ -1,10 +1,11 @@
+import {tr,decimal,en} from './idioma.js?v=14';
 import {stages} from './historia.js?v=13';
 import {garage,circuits} from './catalogo.js?v=10';
 import {mapShape,routes} from './fisica.js?v=10';
 
 const $=id=>document.getElementById(id);
 const shapes=circuits.map((_,i)=>mapShape(i));
-const km=i=>(routes[i].length/1000).toFixed(2).replace('.',',')+' km';
+const km=i=>decimal((routes[i].length/1000).toFixed(2))+' km';
 const check='<svg class="check" viewBox="0 0 20 20" aria-hidden="true"><path d="m3 10 5 5 9-10"/></svg>';
 
 // En recta, sin rebufo ni turbo. Las barras largas indican mejor prestación.
@@ -12,10 +13,10 @@ const topSpeed=Math.max(...garage.map(g=>g.max));
 const bestPower=Math.max(...garage.map(g=>g.power));
 export function stats(g){
  const metric=(label,value,fraction)=>'<span class="metric" style="--level:'+100*fraction+'%">'+label+'<strong>'+value+'</strong></span>';
- const time=(100/3.6/g.power).toFixed(1).replace('.',',');
- return metric('Punta',Math.round(g.max*3.6)+' km/h',g.max/topSpeed)
+ const time=decimal((100/3.6/g.power).toFixed(1));
+ return metric(tr('Punta'),Math.round(g.max*3.6)+' km/h',g.max/topSpeed)
        +metric('0–100',time+' s',g.power/bestPower)
-       +metric('Manejo',g.handling+'/10',g.handling/10)
+       +metric(tr('Manejo'),g.handling+'/10',g.handling/10)
 }
 
 export function selector(prefs,save,timeText,story){
@@ -34,7 +35,7 @@ export function selector(prefs,save,timeText,story){
   $(container).append(button)
  }
  garage.forEach((g,i)=>choice('cars','vehicle',i,'coche',g.name,null,g.color));
- circuits.forEach((t,i)=>choice('tracks','track',i,'mapa',t.name,t.detail+' · '+km(i)));
+ circuits.forEach((t,i)=>choice('tracks','track',i,'mapa',t.name,tr(t.detail)+' · '+km(i)));
  let mode='free';
  function update(){
   const {vehicle,laps}=prefs;
@@ -45,7 +46,7 @@ export function selector(prefs,save,timeText,story){
   const duel=mode==='duel',guest=mode==='guest',online=mode==='online';
   $('boardBtn').hidden=mode!=='free';
   $('profile').style.display=mode==='free'?'none':'';
-  $('modeName').textContent=duel?'Historia':guest||online?'1 contra 1 · Online':'Derrape';
+  $('modeName').textContent=duel?tr('Historia'):guest||online?tr('1 contra 1 · Online'):tr('Derrape');
   $('tracks').classList.toggle('story',duel);
   Array.from($('tracks').children).forEach((el,i)=>{
    const locked=duel&&!story.unlocked(i),done=duel&&i<story.wins;
@@ -53,33 +54,37 @@ export function selector(prefs,save,timeText,story){
    el.disabled=guest||locked;
    el.classList.toggle('locked',locked);
    el.classList.toggle('done',done);
-   el.querySelector('span').textContent=(duel?stages[i].level:t.detail)+' · '+km(i);
+   el.querySelector('span').textContent=tr(duel?stages[i].level:t.detail)+' · '+km(i);
    el.querySelector('.stageBadge')?.remove();
    if(duel){
-    const status=locked?'Bloqueada. Gana en '+circuits[i-1].name:done?'Superada':'Disponible';
-    el.setAttribute('aria-label','Etapa '+(i+1)+', '+t.name+', '+stages[i].level+'. '+status);
+    const status=locked?tr('Bloqueada. Gana en ')+circuits[i-1].name:done?tr('Superada'):tr('Disponible');
+    el.setAttribute('aria-label',tr('Etapa ')+(i+1)+', '+t.name+', '+tr(stages[i].level)+'. '+status);
     const icon=locked?'lock':done?'cup':'storyFlag';
     el.insertAdjacentHTML('beforeend','<i class="stageBadge" aria-hidden="true"><svg><use href="#'+icon+'"/></svg>0'+(i+1)+'</i>')
    }else el.removeAttribute('aria-label')
   });
-  $('trackLabel').textContent=duel?'Etapas superadas · '+story.wins+' / '+stages.length:guest?'Circuito elegido por tu rival':'Circuito';
-  $('driveText').textContent=guest?'Unirme':online?'Crear sala':'Salir a pista';
-  $('pick').textContent=garage[vehicle].name+' · '+garage[vehicle].style+' · '+circuits[track].name;
+  $('trackLabel').textContent=duel?tr('Etapas superadas · ')+story.wins+' / '+stages.length:guest?tr('Circuito elegido por tu rival'):tr('Circuito');
+  $('driveText').textContent=guest?tr('Unirme'):online?tr('Crear sala'):tr('Salir a pista');
+  $('pick').textContent=garage[vehicle].name+' · '+tr(garage[vehicle].style)+' · '+circuits[track].name;
   if(duel){
    const next=circuits[track+1],rival=stages[track].driver;
-   $('trackInfo').textContent=track<story.wins?'Superada · '+(laps[track]?'Récord '+timeText(laps[track]):'Contra '+rival):
-    'Vence a '+rival+(next?' para desbloquear '+next.name:' para completar la historia')
-  }else $('trackInfo').textContent=online?'Invita a un amigo por enlace':guest?'Elige tu coche y únete':'1 vuelta lanzada · Suma el máximo de puntos';
+   $('trackInfo').textContent=track<story.wins?tr('Superada · ')+(laps[track]?tr('Récord ')+timeText(laps[track]):tr('Contra ')+rival):
+    tr('Vence a ')+rival+(next?tr(' para desbloquear ')+next.name:tr(' para completar la historia'))
+  }else $('trackInfo').textContent=online?tr('Invita a un amigo por enlace'):guest?tr('Elige tu coche y únete'):tr('1 vuelta lanzada · Suma el máximo de puntos');
   $('profile').setAttribute('viewBox',shapes[track].box);
   $('shape').setAttribute('d',shapes[track].d)
  }
  return {
+  translate(){
+   garage.forEach((g,i)=>$('cars').children[i].querySelector('.specs').innerHTML=stats(g));
+   update()
+  },
   show(next){mode=next;update()},
   setMap(track=prefs.track){
    const {box,d}=shapes[track];
    $('map').setAttribute('viewBox',box);
    $('path').setAttribute('d',d);
-   $('road').setAttribute('aria-label','Circuito de '+circuits[track].name)
+   $('road').setAttribute('aria-label',en?circuits[track].name+' track':'Circuito de '+circuits[track].name)
   }
  }
 }
