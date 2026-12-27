@@ -1,5 +1,5 @@
-import {sharing} from './retos.js?v=15';
-import {tr,place,en} from './idioma.js?v=15';
+import {sharing} from './retos.js?v=16';
+import {tr,place,en} from './idioma.js?v=16';
 import {garage,circuits} from './catalogo.js?v=10';
 
 const $=id=>document.getElementById(id);

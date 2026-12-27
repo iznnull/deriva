@@ -1,6 +1,6 @@
 import {count} from './actividad.js';
-import {tr,en} from './idioma.js?v=15';
-import {stats} from './garaje.js?v=15';
+import {tr,en} from './idioma.js?v=16';
+import {stats} from './garaje.js?v=16';
 import {Sala,token,enlace} from './red.js?v=10';
 import {garage,circuits} from './catalogo.js?v=10';
 

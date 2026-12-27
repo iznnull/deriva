@@ -1,4 +1,4 @@
-import {stages} from './historia.js?v=13';
+import {stages} from './historia.js?v=16';
 import {Car,circuit,L,at,clamp,approach,delta,draft} from './fisica.js?v=10';
 
 import {collide} from './choques.js?v=10';

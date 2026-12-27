@@ -1,13 +1,14 @@
 import {calendario} from './calendario.js';
 import {started,opened,count} from './actividad.js';
-import {fromLink,dailyLabel,eventScreen} from './retos.js?v=15';
-import {tr,en,pts,setupLanguage} from './idioma.js?v=15';
-import {campaign,stages} from './historia.js?v=13';
+import {fromLink,dailyLabel,eventScreen} from './retos.js?v=16';
+import {showDaily,hideDaily,refreshDaily} from './diario.js?v=16';
+import {tr,en,pts,setupLanguage} from './idioma.js?v=16';
+import {campaign,stages} from './historia.js?v=16';
 import {Vuelta} from './vuelta.js?v=11';
-import {arcade} from './arcade.js?v=15';
-import {multijugador} from './sala.js?v=15';
-import {Duelo} from './duelo.js?v=13';
-import {selector} from './garaje.js?v=15';
+import {arcade} from './arcade.js?v=16';
+import {multijugador} from './sala.js?v=16';
+import {Duelo} from './duelo.js?v=16';
+import {selector} from './garaje.js?v=16';
 import {garage,circuits} from './catalogo.js?v=10';
 import {Car,selectTrack,clamp,L} from './fisica.js?v=10';
 import {display} from './vista.js?v=10';
@@ -133,7 +134,14 @@ function change(page){
  if(page==='garage'){
   clearChallenge();picker.show(raceMode)
  }
- if(page==='challenge')eventScreen(challenge);
+ const daily=page==='challenge'&&!!challenge?.day;
+ $('daily').hidden=!daily;
+ $('challenge').hidden=page!=='challenge'||daily;
+ if(daily)showDaily(challenge);
+ else{
+  hideDaily();
+  if(page==='challenge')eventScreen(challenge)
+ }
  $('lobby').hidden=page!=='lobby';
  $('honor').hidden=page!=='honor';
  $('overlay').hidden=['home','garage','run','lobby','honor'].includes(page);
@@ -141,9 +149,9 @@ function change(page){
  $('actions').hidden=!['home','paused','result','garage','lobby','challenge'].includes(page)||(online()&&page==='result');
  document.querySelector('[data-act=settings]').hidden=page==='lobby';
  $('close').hidden=!['settings','guide','expand'].includes(page);
- for(const id of ['paused','result','challenge','problem','settings','guide','expand','loading'])$(id).hidden=page!==id;
+ for(const id of ['paused','result','problem','settings','guide','expand','loading'])$(id).hidden=page!==id;
  if(page==='paused')$('stats').textContent=car.rival?tr('HISTORIA · ')+circuits[car.stage].name+' · '+timeText(car.elapsed)+'  ·  '+distance(car):pts(car.points)+tr(' PTS  ·  Mejor derrape ')+pts(car.best)+' PTS';
- if(page==='result')$('result').classList.toggle('storyFinal',!online()&&car.stage===stages.length-1&&car.winner==='player');
+ if(page==='result')$('result').classList.toggle('storyFinal',!online()&&car.id===garage.length-1&&car.stage===stages.length-1&&car.winner==='player');
  if(page==='home')refresh();
  if(page==='run'){sound.init();clock=drawClock=performance.now();rest=0;wake()}
  sound.play(page==='run');
@@ -169,6 +177,7 @@ function refreshLanguage(){
  refresh();
  picker.translate();
  fullChange();
+ if(state==='challenge'&&challenge?.day)showDaily(challenge);
  if(state==='settings'&&(lastPage==='paused'||lastPage==='result')){
   picker.setMap(car.opponent?car.stage:challenge?.track??prefs.track);
   setGoal(car,false);
@@ -217,7 +226,7 @@ function start(){
   if(raceMode==='duel'&&!story.unlocked(track)){change('garage');return}
   selectTrack(track);
   picker.setMap(track);
-  car=raceMode==='duel'?new Duelo(prefs.vehicle):new Vuelta(challenge?.car??prefs.vehicle);
+  car=raceMode==='duel'?new Duelo(story.vehicle):new Vuelta(challenge?.car??prefs.vehicle);
   build();
   launch(car,false)
  }))
@@ -238,7 +247,7 @@ function act(a){
   case 'toRoom':multi.back();break;
   case 'restart':
    if(online()){multi.rematch();break}
-   if(state==='result'&&raceMode==='duel'&&car.winner==='player'&&car.stage<stages.length-1)story.select(car.stage+1);
+   if(state==='result'&&raceMode==='duel'&&car.winner==='player')story.next();
    start();break;
   case 'pause':
    if(state!=='run')break;
@@ -347,7 +356,7 @@ function podium(){
  const complete=car.s>=L&&car.winner!=='ai';
  const best=complete&&(!prefs.laps[i]||car.elapsed<prefs.laps[i]);
  if(best)prefs.laps[i]=car.elapsed;
- const advanced=story.finish(i,car.winner);
+ const advanced=story.finish(car.id,i,car.winner);
  lastResult={i,won,draw,advanced,best};
  save();
  renderPodium();
@@ -356,15 +365,16 @@ function podium(){
 }
 function renderPodium(){
  const {i,won,draw,advanced,best}=lastResult;
- const next=won&&circuits[i+1],final=won&&!next;
+ const next=won&&circuits[i+1],newCar=won&&!next&&garage[car.id+1],final=won&&!next&&!newCar;
  write('resultTitle',circuits[i].name+' · '+tr(stages[i].level)+' · '+timeText(car.elapsed));
  write('finalScore',final?tr('¡Historia completada!'):won?tr('¡Victoria!'):draw?tr('¡Empate!'):en?stages[i].driver+' wins':'Gana '+stages[i].driver);
  const gap=Math.abs(car.s-car.rival.s);
  const margin=gap<1?tr('Menos de 1 m de diferencia'):Math.round(gap)+tr(' m de diferencia');
  write('bestTime',draw?tr('Los dos a la vez'):margin+(best?tr(' · ¡Tu mejor vuelta!'):''));
- write('bestRun',advanced&&next?tr('Etapa desbloqueada · ')+next.name+' · '+tr(stages[i+1].level):
-  final?(en?'You won all '+stages.length+' stages.':'Has ganado las '+stages.length+' etapas.'):story.wins+' / '+stages.length+tr(' etapas superadas')+(prefs.laps[i]?tr(' · Récord ')+timeText(prefs.laps[i]):''));
- $('repeat').querySelector('strong').textContent=next?tr('Ir a ')+next.name:final?tr('Repetir final'):tr('Reintentar');
+ write('bestRun',newCar?((advanced?(en?'Car unlocked':'Coche desbloqueado'):(en?'Next car':'Siguiente coche'))+' · '+newCar.name+' · '+circuits[0].name):
+  advanced&&next?tr('Etapa desbloqueada · ')+next.name+' · '+tr(stages[i+1].level):
+  final?(en?'You won all '+story.total+' stages.':'Has ganado las '+story.total+' etapas.'):story.wins+' / '+story.total+tr(' etapas superadas')+(prefs.laps[i]?tr(' · Récord ')+timeText(prefs.laps[i]):''));
+ $('repeat').querySelector('strong').textContent=newCar?(en?'Drive ':'Pilotar ')+newCar.name:next?tr('Ir a ')+next.name:final?tr('Repetir final'):tr('Reintentar');
 }
 function process(){
  for(const {name,value} of car.events){
@@ -400,7 +410,7 @@ function status(){
  if(c.rival){
   const ai=c.rival;
   write('lights',c.count>0?String(Math.ceil(c.count/.75)):tr('¡YA!'));
-  write('order',c.count>0?(online()?'ONLINE':tr('ETAPA ')+(c.stage+1)+' / '+stages.length):c.s>=ai.s?tr('1.º / 2'):tr('2.º / 2'));
+  write('order',c.count>0?(online()?'ONLINE':tr('ETAPA ')+(story.index(c.id,c.stage)+1)+' / '+story.total):c.s>=ai.s?tr('1.º / 2'):tr('2.º / 2'));
   write('lead',c.count>0?'':distance(c));
   $('order').style.color=c.s>=ai.s?'var(--gold)':'#61efff';
   $('botDot').setAttribute('cx',ai.frame.x);$('botDot').setAttribute('cy',ai.frame.z);
@@ -460,7 +470,11 @@ if(initial)challengePage(initial);
 else multi.invite();
 function updateEvent(){
  if(state==='home')dailyLabel();
- if(state==='challenge'&&challenge?.day&&challenge.day!==calendario().day)challengePage(calendario())
+ if(state==='challenge'&&challenge?.day){
+  const today=calendario();
+  if(challenge.day!==today.day)challengePage(today);
+  else if(!document.hidden)refreshDaily()
+ }
 }
 setInterval(updateEvent,30000);
 window.addEventListener('focus',updateEvent);

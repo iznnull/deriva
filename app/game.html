@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://deriva-costa-brava.iznnull.chatgpt.site/costa.webp">
 <meta property="og:image:alt" content="Sol GT derrapando en la Costa Brava">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=15">
+<link rel="preload" href="costa.webp" as="image"><link rel="stylesheet" href="pista.css?v=16">
 </head><body>
 <svg width="0" height="0" style="position:fixed" aria-hidden="true"><defs>
 <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
@@ -41,9 +41,11 @@
    <button class="race primary" data-act="online"><strong>1 contra 1</strong><em>Online</em><i class="flag"></i></button>
    <button class="race alt" data-act="duel"><svg><use href="#storyFlag"/></svg><strong>Historia</strong></button>
    <button class="race alt" data-act="free"><svg><use href="#drift"/></svg><strong>Derrape</strong></button>
+   <button id="dailyBtn" class="race alt" data-act="daily">
+    <svg><use href="#cup"/></svg><strong>Reto diario</strong><small id="dailyName"></small>
+   </button>
   </div>
  </div>
- <button id="dailyBtn" data-act="daily"><svg><use href="#cup"/></svg><span><b>Reto diario</b><small id="dailyName"></small></span></button>
  <button class="how" data-act="guide"><svg><use href="#help"/></svg>Cómo jugar</button>
 </section>
 <section id="garage" hidden aria-label="Garaje">
@@ -147,6 +149,41 @@
  </div>
 </section>
 <section id="overlay" hidden>
+ <div id="daily" hidden>
+  <header class="dailyHeader">
+   <button class="icon" data-act="menu" aria-label="Volver al menú"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+   <h2>Reto diario</h2><time id="dailyDate"></time>
+  </header>
+  <div class="dailyGrid">
+   <div class="dailyCourse">
+    <div id="dailyScene">
+     <div class="dailyTitle"><h3 id="dailyTrack"></h3><span id="dailyDistance"></span></div>
+     <svg id="dailyRoute" aria-hidden="true"><path></path></svg>
+     <img id="dailyCar" alt="">
+     <div id="dailyModel"></div>
+    </div>
+    <div class="dailyButtons">
+     <button id="dailyStart" class="race primary" data-act="accept"><strong>Jugar</strong><i class="flag"></i></button>
+     <button id="dailyShare" class="race alt"><strong>Compartir</strong></button>
+    </div>
+    <input id="dailyLink" readonly hidden aria-label="Enlace del reto">
+   </div>
+   <div class="dailyStandings">
+    <header><svg><use href="#cup"/></svg><h3 id="dailyHeading"></h3>
+     <button id="dailyRefresh"><svg viewBox="0 0 24 24"><path d="M20 4v6h-6M4 20v-6h6M20 10a8 8 0 0 0-14-3M4 14a8 8 0 0 0 14 3"/></svg></button>
+    </header>
+    <div id="dailyTable" hidden>
+     <div class="dayRow dayKeys"><span>N.º</span><span>Piloto</span><span>Puntos</span></div>
+     <ol id="dailyList" aria-labelledby="dailyHeading"></ol>
+    </div>
+    <div id="dailyState" role="status">
+     <svg aria-hidden="true"><use href="#cup"/></svg>
+     <strong id="dailyStatus"></strong><span id="dailyHint"></span>
+     <button id="dailyRetry" hidden>Reintentar</button>
+    </div>
+   </div>
+  </div>
+ </div>
  <div id="challenge" class="panel" hidden>
   <div id="eventPoster"><img id="eventCar" alt=""></div>
   <div class="eventInfo">
@@ -177,7 +214,7 @@
   <h2>Cómo jugar</h2>
   <p>Online · Crea una sala y comparte su enlace. Tu rival elige coche y se une. Pulsad «Estoy listo» para salir.</p>
   <p>El coche acelera solo. Gira con el joystick y toca el freno de mano en curva. Suéltalo y contravolantea para enderezar.</p>
-  <p id="duelTip">Historia · Gana a cada rival para abrir la siguiente pista. Aprovecha el rebufo y sal del derrape sin chocar para activar el turbo.</p>
+  <p id="duelTip">Historia · Gana los cuatro circuitos con cada coche para desbloquear el siguiente. Completa las 20 carreras para ganar.</p>
   <p id="scoreTip">Derrape · Una vuelta lanzada. Encadena derrapes hasta ×5. Sumas el combo al vaciarse la barra o cruzar la meta. Si chocas, lo pierdes. Firma el top 10.</p>
   <small>Teclado · A / D o flechas para girar · Espacio para derrapar · P para pausar</small>
   <button class="race primary" data-act="back"><strong>Entendido</strong></button>
@@ -212,5 +249,5 @@
  <button class="icon" data-act="settings" aria-label="Ajustes"><svg><use href="#config"/></svg></button>
  <button class="icon" data-act="full" id="fullBtn" aria-label="Pantalla completa"><svg><use href="#full"/></svg><span id="fullText">Pantalla completa</span></button>
 </nav>
-</main><script type="module" src="juego.js?v=15"></script>
+</main><script type="module" src="juego.js?v=16"></script>
 </body></html>

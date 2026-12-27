@@ -1,5 +1,5 @@
 import {garage,circuits} from './catalogo.js?v=10';
-import {en,pts,tr} from './idioma.js?v=15';
+import {en,pts,tr} from './idioma.js?v=16';
 import {calendario,parseGoal} from './calendario.js';
 import {count} from './actividad.js';
 const $=id=>document.getElementById(id);
@@ -9,8 +9,7 @@ export function fromLink(){
  return input==='diario'?calendario():parseGoal(input)
 }
 export function dailyLabel(){
- const {track,car}=calendario();
- $('dailyName').textContent=circuits[track].name+' · '+garage[car].name
+ $('dailyName').textContent=circuits[calendario().track].name
 }
 export function eventScreen(e){
  $('eventPoster').style.backgroundImage='url(mapa'+e.track+'.webp)';
@@ -23,7 +22,7 @@ export function eventScreen(e){
  $('eventLink').hidden=true;
  $('inviteEvent').onclick=()=>share(e,$('inviteEvent'),$('eventLink'))
 }
-async function share({goal,car,track},button,field){
+export async function share({goal,car,track},button,field){
  const url=base+'?reto='+(goal?[track,car,goal].join('.'):'diario');
  const title='Deriva · '+circuits[track].name;
  const text=goal?(en?'Can you beat ':'¿Superas ')+pts(goal)+' pts '+(en?'at ':'en ')+circuits[track].name+(en?' with the ':' con el ')+garage[car].name+'?':(en?'Try today’s drift challenge!':'¿Quién gana el reto de derrape de hoy?');
@@ -35,7 +34,7 @@ async function share({goal,car,track},button,field){
   await navigator.clipboard.writeText(text+' '+url);count('invitaciones');
   const label=button.textContent;
   button.textContent=tr('¡Copiado!');button.disabled=true;
-  setTimeout(()=>{button.textContent=label;button.disabled=false},1800)
+  setTimeout(()=>{button.textContent=button.id==='dailyShare'?tr('Compartir'):label;button.disabled=false},1800)
  }catch{
   field.hidden=false;field.value=url;field.focus();field.select()
  }

@@ -56,7 +56,7 @@ const english={
  "Volver a sala":"Back to room",
  "Online · Crea una sala y comparte su enlace. Tu rival elige coche y se une. Pulsad «Estoy listo» para salir.":"Online · Create a room and share the link. Your opponent picks a car and joins. Both drivers tap “Ready” to start.",
  "El coche acelera solo. Gira con el joystick y toca el freno de mano en curva. Suéltalo y contravolantea para enderezar.":"Your car accelerates automatically. Steer with the stick and tap the handbrake in a turn. Release it and countersteer to straighten up.",
- "Historia · Gana a cada rival para abrir la siguiente pista. Aprovecha el rebufo y sal del derrape sin chocar para activar el turbo.":"Story · Beat each opponent to unlock the next track. Use their slipstream and exit a drift without crashing for a turbo boost.",
+ "Historia · Gana los cuatro circuitos con cada coche para desbloquear el siguiente. Completa las 20 carreras para ganar.":"Story · Win all four tracks with each car to unlock the next one. Win all 20 races to finish the story.",
  "Derrape · Una vuelta lanzada. Encadena derrapes hasta ×5. Sumas el combo al vaciarse la barra o cruzar la meta. Si chocas, lo pierdes. Firma el top 10.":"Drift · One flying lap. Chain drifts up to ×5. Bank your combo when the bar empties or you cross the line. A crash wipes it out. Make the top 10 to enter your initials.",
  "Teclado · A / D o flechas para girar · Espacio para derrapar · P para pausar":"Keyboard · A / D or arrows to steer · Space to drift · P to pause",
  "Entendido":"Got it",

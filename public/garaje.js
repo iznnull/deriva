@@ -1,5 +1,5 @@
-import {tr,decimal,en} from './idioma.js?v=15';
-import {stages} from './historia.js?v=13';
+import {tr,decimal,en} from './idioma.js?v=16';
+import {stages} from './historia.js?v=16';
 import {garage,circuits} from './catalogo.js?v=10';
 import {mapShape,routes} from './fisica.js?v=10';
 
@@ -26,8 +26,8 @@ export function selector(prefs,save,timeText,story){
   const details=color?'<span class="specs">'+stats(garage[id])+'</span>':'<span>'+info+'</span>';
   button.innerHTML='<img alt="" draggable="false" src="'+image+id+'.webp"><b>'+name+'</b>'+details+check;
   button.onclick=()=>{
-   if(key==='track'&&mode==='duel'){
-    if(!story.select(id))return
+   if(mode==='duel'){
+    if(!(key==='vehicle'?story.choose(id):story.select(id)))return
    }else prefs[key]=id;
    update();
    save()
@@ -38,18 +38,32 @@ export function selector(prefs,save,timeText,story){
  circuits.forEach((t,i)=>choice('tracks','track',i,'mapa',t.name,tr(t.detail)+' · '+km(i)));
  let mode='free';
  function update(){
-  const {vehicle,laps}=prefs;
+  const vehicle=mode==='duel'?story.vehicle:prefs.vehicle;
+  const {laps}=prefs;
   const track=mode==='duel'?story.track:prefs.track;
   for(const [row,index] of [['cars',vehicle],['tracks',track]]){
    Array.from($(row).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(index===i)))
   }
   const duel=mode==='duel',guest=mode==='guest',online=mode==='online';
+  $('carLabel').textContent=duel?(en?'Story progress':'Progreso de Historia')+' · '+story.wins+' / '+story.total:tr('Coche');
+  Array.from($('cars').children).forEach((el,v)=>{
+   const locked=duel&&!story.available(v);
+   el.disabled=locked;el.classList.toggle('locked',locked);
+   el.querySelector('.carProgress')?.remove();
+   el.removeAttribute('aria-label');
+   if(!duel)return;
+   const n=story.cleared(v);
+   const label=locked?(en?'Locked. Finish all tracks with ':'Bloqueado. Completa los circuitos con ')+garage[v-1].name:n+' / '+stages.length;
+   el.setAttribute('aria-label',garage[v].name+', '+label+', '+el.querySelector('.specs').innerText);
+   const icon=locked?'lock':n===stages.length?'cup':'storyFlag';
+   el.insertAdjacentHTML('beforeend','<i class="carProgress" aria-hidden="true"><svg><use href="#'+icon+'"/></svg>'+(locked?'':n+'/'+stages.length)+'</i>')
+  });
   $('boardBtn').hidden=mode!=='free';
   $('profile').style.display=mode==='free'?'none':'';
   $('modeName').textContent=duel?tr('Historia'):guest||online?tr('1 contra 1 · Online'):tr('Derrape');
   $('tracks').classList.toggle('story',duel);
   Array.from($('tracks').children).forEach((el,i)=>{
-   const locked=duel&&!story.unlocked(i),done=duel&&i<story.wins;
+   const locked=duel&&!story.unlocked(i),done=duel&&i<story.cleared(vehicle);
    const t=circuits[i];
    el.disabled=guest||locked;
    el.classList.toggle('locked',locked);
@@ -63,12 +77,12 @@ export function selector(prefs,save,timeText,story){
     el.insertAdjacentHTML('beforeend','<i class="stageBadge" aria-hidden="true"><svg><use href="#'+icon+'"/></svg>0'+(i+1)+'</i>')
    }else el.removeAttribute('aria-label')
   });
-  $('trackLabel').textContent=duel?tr('Etapas superadas · ')+story.wins+' / '+stages.length:guest?tr('Circuito elegido por tu rival'):tr('Circuito');
+  $('trackLabel').textContent=duel?garage[vehicle].name+' · '+tr('Etapas superadas · ')+story.cleared(vehicle)+' / '+stages.length:guest?tr('Circuito elegido por tu rival'):tr('Circuito');
   $('driveText').textContent=guest?tr('Unirme'):online?tr('Crear sala'):tr('Salir a pista');
   $('pick').textContent=garage[vehicle].name+' · '+tr(garage[vehicle].style)+' · '+circuits[track].name;
   if(duel){
-   const next=circuits[track+1],rival=stages[track].driver;
-   $('trackInfo').textContent=track<story.wins?tr('Superada · ')+(laps[track]?tr('Récord ')+timeText(laps[track]):tr('Contra ')+rival):
+   const next=circuits[track+1]||garage[vehicle+1],rival=stages[track].driver;
+   $('trackInfo').textContent=track<story.cleared(vehicle)?tr('Superada · ')+(laps[track]?tr('Récord ')+timeText(laps[track]):tr('Contra ')+rival):
     tr('Vence a ')+rival+(next?tr(' para desbloquear ')+next.name:tr(' para completar la historia'))
   }else $('trackInfo').textContent=online?tr('Invita a un amigo por enlace'):guest?tr('Elige tu coche y únete'):tr('1 vuelta lanzada · Suma el máximo de puntos');
   $('profile').setAttribute('viewBox',shapes[track].box);
