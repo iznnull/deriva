@@ -1,5 +1,5 @@
 import {Vuelta} from './vuelta.js?v=11';
-import {arcade} from './arcade.js?v=11';
+import {arcade} from './arcade.js?v=12';
 import {multijugador} from './sala.js?v=10';
 import {Duelo} from './duelo.js?v=10';
 import {selector} from './garaje.js?v=11';
@@ -269,7 +269,7 @@ document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 window.addEventListener('keydown',e=>{
  const k=e.code;
  if(state==='honor'){
-  if(k==='Escape')act('garage');
+  if(k==='Escape'&&!e.repeat){if(!board.back())act('garage')}
   else board.key(e);
   return
  }

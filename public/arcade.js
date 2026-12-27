@@ -9,45 +9,86 @@ export function position(rows,points){
 }
 
 export function arcade({prefs,save,pts,change,sound}){
- let current,active=0,letters=['A','A','A'];
- const reels=letters.map((_,i)=>{
-  const reel=document.createElement('div');
-  const arrow=(direction,label)=>{
-   const b=document.createElement('button');
-   b.setAttribute('aria-label','Inicial '+(i+1)+' · '+label);
-   b.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>';
-   b.onclick=()=>shift(i,direction);
-   return b
-  };
-  const letter=document.createElement('b');
-  letter.onclick=()=>shift(i,1);
-  reel.append(arrow(1,'Siguiente'),letter,arrow(-1,'Anterior'));
-  $('reels').append(reel);
-  return reel
+ let current,active,letters;
+ const slots=Array.from({length:3},(_,i)=>{
+  const b=document.createElement('button');
+  b.onclick=()=>{active=i;paint()};
+  $('slots').append(b);
+  return b
  });
+ const valid=()=>/^[A-ZÑ0-9]{3}$/.test(letters.join(''));
  function paint(){
-  reels.forEach((reel,i)=>{
-   reel.classList.toggle('selected',i===active);
-   reel.querySelector('b').textContent=letters[i]
-  })
+  slots.forEach((b,i)=>{
+   b.classList.toggle('selected',i===active);
+   b.textContent=letters[i]||'–';
+   b.setAttribute('aria-label','Inicial '+(i+1)+', '+(letters[i]||'vacía'));
+   b.setAttribute('aria-pressed',String(i===active))
+  });
+  $('review').disabled=!valid();
+  $('nameHint').textContent=valid()?'Toca una letra para cambiarla':'Elige tres letras o números'
  }
- function shift(i,step){
-  if(current.busy)return;
-  active=i;sound.event('letter',i);
-  letters[i]=alphabet[(alphabet.indexOf(letters[i])+step+alphabet.length)%alphabet.length];
+ function enter(letter){
+  if(active===-1)return;
+  sound.event('letter',active);
+  letters[active]=letter;
+  active=letters.indexOf('');
   paint()
  }
+ function erase(){
+  const i=active!==-1&&letters[active]?active:letters.findLastIndex(Boolean);
+  if(i<0)return;
+  active=i;letters[i]='';paint()
+ }
+ for(const row of ['1234567890','QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM']){
+  const line=document.createElement('div');
+  for(const char of row){
+   const b=document.createElement('button');
+   b.textContent=char;b.onclick=()=>enter(char);line.append(b)
+  }
+  $('keyboard').append(line)
+ }
+ const del=document.createElement('button');
+ del.textContent='⌫  Borrar';del.setAttribute('aria-label','Borrar');
+ del.onclick=erase;$('keyboard').lastChild.append(del);
+ function edit(){
+  if(current.busy||$('entry').hidden)return;
+  $('namePad').hidden=false;
+  $('register').hidden=true;
+  $('signedTrack').textContent=circuits[current.track].name;
+  $('signedPlace').textContent=current.rank+'.º · '+pts(current.car.points)+' pts';
+  paint()
+ }
+ function preview(review){
+  if(current.busy||$('namePad').hidden||(review&&!valid()))return;
+  $('namePad').hidden=true;
+  $('rankNote').textContent=review?'Así aparecerás en el top 10 público':'Puedes firmar tu marca antes de salir';
+  $('signatureText').textContent=review?letters.join(''):'';
+  $('editName').firstElementChild.textContent=review?'Editar':'Elegir nombre';
+  $('register').hidden=!review;
+  $('register').disabled=!review
+ }
+ $('review').onclick=()=>preview(true);
+ $('skipName').onclick=()=>preview(false);
+ $('editName').onclick=edit;
+ function back(){
+  if(current?.busy)return true;
+  if(!$('namePad').hidden){preview(false);return true}
+  if(!$('entry').hidden&&!$('register').hidden){edit();return true}
+  return false
+ }
  function key(e){
-  if($('entry').hidden||current.busy||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return}
+  if($('namePad').hidden||current.busy)return;
   const k=e.key.toUpperCase();
-  if(k==='ENTER'&&e.target instanceof HTMLButtonElement)return;
-  if(k.length===1&&alphabet.includes(k)){if(e.repeat)return;sound.event('letter',active);letters[active]=k;active=(active+1)%3}
-  else if(k==='ARROWLEFT'||k==='BACKSPACE')active=(active+2)%3;
-  else if(k==='ARROWRIGHT')active=(active+1)%3;
-  else if(k==='ARROWUP'||k==='ARROWDOWN')shift(active,k==='ARROWUP'?1:-1);
-  else if(k==='ENTER'){if(!e.repeat)submit()}
+  if(k.length===1&&alphabet.includes(k)){if(!e.repeat)enter(k)}
+  else if(k==='BACKSPACE'||k==='DELETE')erase();
+  else if(k==='ARROWLEFT'||k==='ARROWRIGHT'){
+   active=active===-1?(k==='ARROWLEFT'?2:0):(active+(k==='ARROWLEFT'?2:1))%3;
+   paint()
+  }else if(k==='ENTER'&&!(e.target instanceof HTMLButtonElement))preview(true);
   else return;
-  e.preventDefault();paint()
+  e.preventDefault()
  }
  function list(rows,id){
   $('ten').replaceChildren();
@@ -64,6 +105,8 @@ export function arcade({prefs,save,pts,change,sound}){
  }
  function offer(on){
   $('entry').hidden=!on;
+  $('namePad').hidden=true;
+  $('register').hidden=true;
   $('arcCar').hidden=on;
   $('againArc').classList.toggle('ok',!on)
  }
@@ -84,8 +127,9 @@ export function arcade({prefs,save,pts,change,sound}){
    const rank=position(rows,c.points);
    if(rank&&id===undefined){
     $('arcTitle').textContent='¡Top 10! · '+rank+'.º';
-    note='Elige tus tres iniciales públicas';
-    offer(true);sound.event('top')
+    note='Elige tu nombre';
+    round.rank=rank;
+    offer(true);edit();sound.event('top')
    }else{
     $('arcTitle').textContent='¡Meta!';
     const gap=Math.max(1,rows[9].points-c.points+1);
@@ -99,6 +143,7 @@ export function arcade({prefs,save,pts,change,sound}){
   round.busy=true;
   $('reloadBoard').hidden=true;
   $('register').disabled=true;
+  $('editName').disabled=posting;
   $('rankNote').textContent=posting?'Validando tu vuelta…':'Cargando clasificación…';
   try{
    const options={cache:'no-store',signal:AbortSignal.timeout?.(10000)};
@@ -111,6 +156,7 @@ export function arcade({prefs,save,pts,change,sound}){
     if(res.status===400){$('rankNote').textContent=data.error;offer(false);return}
     throw new Error()
    }
+   round.busy=false;
    offer(false);
    show(round,data)
   }catch{
@@ -120,11 +166,11 @@ export function arcade({prefs,save,pts,change,sound}){
    if(!posting)$('arcCar').hidden=true
   }finally{
    round.busy=false;
-   if(current===round)$('register').disabled=false
+   if(current===round){$('register').disabled=$('register').hidden;$('editName').disabled=false}
   }
  }
  function submit(){
-  if(!$('entry').hidden)request(current,true)
+  if(!$('entry').hidden&&!$('register').hidden&&$('namePad').hidden&&valid()&&$('signatureText').textContent===letters.join(''))request(current,true)
  }
  $('reloadBoard').onclick=()=>request(current);
  $('register').onclick=submit;
@@ -142,12 +188,17 @@ export function arcade({prefs,save,pts,change,sound}){
   $('arcCar').src='coche'+prefs.vehicle+'.webp';
   $('againArc').textContent=car?'Otra vuelta':'Jugar';
   offer(false);
-  active=0;
+  active=0;letters=['','',''];
+  $('reuse').hidden=true;
   try{
    const last=localStorage.getItem('deriva:iniciales');
-   if(last&&/^[A-ZÑ0-9]{3}$/.test(last))letters=last.split('')
+   if(last&&/^[A-ZÑ0-9]{3}$/.test(last)){
+    $('reuse').textContent='Usar '+last;
+    $('reuse').hidden=false;
+    $('reuse').onclick=()=>{letters=last.split('');active=-1;paint()}
+   }
   }catch{}
   paint();list([]);change('honor');request(current)
  }
- return {open,key}
+ return {open,key,back}
 }

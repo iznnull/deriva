@@ -258,18 +258,33 @@ button:disabled{cursor:default;filter:saturate(.25);opacity:.69}
 .signArea{display:flex;align-items:center;flex-direction:column;justify-content:center;height:18.9rem;width:100%}
 #rankNote{margin:0 0 .6rem;font:1.54rem Label}
 #arcCar{width:23rem;height:11.2rem;object-fit:contain;filter:drop-shadow(.3rem .8rem .52rem #020616bb)}
-#entry{display:grid;justify-items:center;gap:.8rem}
-#reels{display:flex;gap:.94rem}
-#reels>div{border:1.5px solid #ffffff5e;background:#090f25cf;border-radius:.7rem;width:5.7rem;overflow:hidden}
-#reels .selected{border-color:var(--gold);box-shadow:0 .2rem .9rem #ffce2429}
-#reels b{display:block;font:3.6rem/1 Race;cursor:pointer;background:linear-gradient(#292f49,#171e36);border-block:1px solid #fff2}
-#reels .selected b{color:var(--gold)}
-#reels button{width:100%;height:2.98rem;color:var(--gold)}
-#reels button:active{background:#ffcf2440}
-#reels button:last-child{transform:rotate(180deg)}
-#reels svg{stroke-width:3}
-#register{width:19rem;height:4.14rem;font-size:2.4rem;text-shadow:none}
-#register:disabled{opacity:.55}
+#namePad:not([hidden])+.arcade{display:none}
+#namePad{width:min(93%,91rem);display:grid;grid-template-columns:1fr 23.3rem;gap:2.6rem;align-items:center;animation:open .18s ease-out}
+.typing header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.55rem;height:4.7rem}
+.typing h2{margin:0;text-transform:uppercase;font:3.58rem/1 Race;letter-spacing:-.04em;text-shadow:.2rem .3rem #14172e}
+#reuse{color:var(--gold);font:1.95rem Fast;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid #ffd23f99;background:#11182ccc;border-radius:.72rem;padding:0 1.4rem;height:4.4rem}
+#keyboard{display:grid;gap:.78rem}
+#keyboard>div{display:grid;grid-template-columns:repeat(10,1fr);gap:.52rem}
+#keyboard button,#slots button{background:linear-gradient(#303b5a,#192039);border:.13rem solid #b6d2fb61;border-radius:.64rem;box-shadow:0 .28rem #060916;color:var(--ivory);font:2.68rem/1 Race;height:5.52rem}
+#keyboard>div:first-child button{color:#c7dcff;background:#152039}
+#keyboard>div:last-child button:last-child{grid-column:span 3;background:#11172e;color:var(--gold);font:2.1rem Fast;text-transform:uppercase}
+#keyboard button:active{background:#ffcf24!important;color:var(--ink)!important}
+.signature{border:1px solid #ffffff47;border-radius:1.2rem;background:linear-gradient(150deg,#242d4ef5,#0b1026fa);display:flex;flex-direction:column;align-items:center;text-align:center;padding:1.7rem .8rem 1rem}
+#signedTrack{font:1.35rem Label;color:#dce5fb;letter-spacing:.14em;text-transform:uppercase}
+#signedPlace{font:2.8rem Fast;color:var(--gold);text-transform:uppercase;margin-top:.24rem}
+#slots{display:flex;gap:.75rem;margin:1.45rem 0 1rem}
+#slots button{font-size:4rem;width:5.95rem;height:7.5rem}
+#slots button.selected{border:.25rem solid var(--gold);color:var(--gold);box-shadow:0 0 1rem #ffcf2430}
+#nameHint{font:1.4rem Label;color:#dae4fc}
+#review{width:17.9rem;margin:1.7rem 0 1.1rem;height:4.95rem;font-size:2.45rem}
+#review:disabled{background:#34405c;color:#b1bbd0;box-shadow:none;cursor:default}
+#skipName{flex:none;font-size:1.85rem}
+#entry{display:grid;justify-items:center;gap:1.35rem}
+#signatureText{font:5.55rem/1 Race;color:var(--gold);letter-spacing:.15em;padding-left:.15em}
+#signatureText:empty{display:none}
+.signButtons{display:flex;gap:1.8rem}
+.signButtons button{width:14.5rem;height:4.8rem;font-size:2.3rem;text-shadow:none}
+.signButtons button:disabled{opacity:.55}
 .ticket .pair{width:100%;gap:1.05rem}
 .ticket .pair button{font-size:1.88rem;min-height:4.3rem;text-shadow:none}
 #againArc{flex:1.4}
